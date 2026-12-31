@@ -1,0 +1,184 @@
+import { connect } from 'cloudflare:sockets'
+import { CFG, type Env, type Stan, type Usluga, type Wiersz } from './typy'
+import { meta, przygotujBaze, ustawMeta } from './baza'
+
+export type Wynik = [stan: Stan, ms: number, opis: string]
+const POL_H = 1800, KUBELKI = 48
+const WAGA: Record<Stan, number> = { brak: 0, ok: 1, wolno: 2, przerwa: 3, awaria: 4 }
+const Z_WAGI = [null, 'ok', 'wolno', 'przerwa', 'awaria']
+const teraz = () => Math.floor(Date.now() / 1000)
+
+async function pobierz(url: string, metoda: string | null = 'GET') {
+	const r = await fetch(url, {
+		method: metoda ?? 'GET', signal: AbortSignal.timeout(CFG.timeout_s * 1000),
+		headers: { 'User-Agent': 'monitor-e-uslug/1.0', Accept: '*/*' }, cf: { cacheTtl: 0 },
+	})
+	return { kod: r.status, tresc: await r.text() }
+}
+
+const gladko = (s: string) => s.replace(/\s+/g, ' ').toLowerCase()
+
+export function ocenStrone(u: Usluga, kod: number, tresc: string): [Stan, string] {
+	if ([401, 403, 429].includes(kod)) return ['brak', `Serwer odrzuca automatyczny pomiar, HTTP ${kod}`]
+	if (kod >= 400) return ['awaria', `Strona zwraca błąd, HTTP ${kod}`]
+	if (!u.tekst) return ['ok', `Strona odpowiada, HTTP ${kod}. Treść nie jest sprawdzana.`]
+	// Najpierw tani test: darmowy plan ma 10 ms procesora na całą rundę.
+	return tresc.includes(u.tekst) || gladko(tresc).includes(gladko(u.tekst))
+		? ['ok', 'Strona się otwiera i ma właściwą treść']
+		: ['awaria', `Strona się otwiera, ale brakuje na niej tekstu: ${u.tekst}`]
+}
+
+async function polacz(url: string) {
+	const a = new URL(url)
+	const s = connect({ hostname: a.hostname, port: Number(a.port) || 443 })
+	let zegar: ReturnType<typeof setTimeout> | undefined
+	try {
+		await Promise.race([s.opened, new Promise((_, nie) => { zegar = setTimeout(() => nie(new Error('przekroczony czas')), CFG.timeout_s * 1000) })])
+	} finally {
+		clearTimeout(zegar ?? null)
+		s.closed.catch(() => {})
+		s.close().catch(() => {})
+	}
+}
+
+export async function zmierz(u: Usluga): Promise<Wynik> {
+	const t0 = Date.now()
+	let stan: Stan, opis: string
+	try {
+		if (u.typ === 'tls') {
+			await polacz(u.url)
+			;[stan, opis] = ['ok', 'Serwer przyjmuje połączenia. Bez certyfikatu nie widać, czy operacje przechodzą.']
+		} else {
+			const { kod, tresc } = await pobierz(u.url, u.metoda)
+			if (u.typ === 'latarnia') {
+				const s = kod === 200 ? JSON.parse(tresc)?.status : null
+				const mapa: Record<string, [Stan, string]> = {
+					AVAILABLE: ['ok', 'MF: system dostępny'], MAINTENANCE: ['przerwa', 'MF: przerwa serwisowa'],
+					FAILURE: ['awaria', 'MF: awaria'], TOTAL_FAILURE: ['awaria', 'MF: awaria całkowita'],
+				}
+				;[stan, opis] = mapa[s] ?? ['brak', `Latarnia nie podała stanu, HTTP ${kod}`]
+			} else if (u.typ === 'api' && kod === 200) {
+				;[stan, opis] = JSON.parse(tresc)?.[u.pole!] ? ['ok', 'API wydaje świeże dane'] : ['awaria', `API odpowiada, ale bez pola ${u.pole}`]
+			} else [stan, opis] = ocenStrone(u, kod, tresc)
+		}
+	} catch (e) {
+		;[stan, opis] = [u.typ === 'latarnia' ? 'brak' : 'awaria', `Brak odpowiedzi: ${(e as Error).message}`.slice(0, 200)]
+	}
+	const ms = Date.now() - t0
+	return [stan === 'ok' && ms > CFG.wolno_ms ? 'wolno' : stan, ms, opis]
+}
+
+const robotSwiezy = (w: Wiersz | undefined, t: number) => !!w?.r_stan && w.r_stan !== 'brak' && t - w.r_t! <= (w.r_stan === 'awaria' ? CFG.robot_awaria_wazna_s : CFG.robot_wazny_s)
+
+/** Łączy pomiar z robotem i poprzednim stanem. Awaria wymaga kilku prób z rzędu. */
+export function ustal(u: Usluga, [stan, ms, opis]: Wynik, w: Wiersz | undefined, t: number) {
+	// Wynik robota "działa" nie zasłania świeższej awarii ze zwykłego pomiaru, bo robot chodzi rzadko.
+	if (robotSwiezy(w, t)) {
+		if (w!.r_stan === 'awaria') [stan, opis] = ['awaria', w!.r_opis!]
+		else if (stan === 'ok') opis = w!.r_opis!
+	}
+	let porazki = 0
+	const byloOk = w?.bylo_ok || stan === 'ok' || stan === 'wolno' ? 1 : 0
+	if (stan === 'awaria' && u.typ !== 'latarnia') {
+		porazki = (w?.porazki ?? 0) + 1
+		if (!byloOk) [stan, opis] = ['brak', `Z tej sieci jeszcze nigdy się nie udało, możliwa blokada. ${opis}`]
+		else if (porazki < CFG.proby_do_awarii && w?.stan !== 'awaria') [stan, opis] = ['wolno', `Jedna nieudana próba, sprawdzam ponownie. ${opis}`]
+	}
+	return { stan, ms, opis, porazki, byloOk }
+}
+
+async function grupami<T, R>(lista: T[], ile: number, f: (x: T) => Promise<R>) {
+	const wynik: R[] = new Array(lista.length)
+	let i = 0
+	await Promise.all(Array.from({ length: ile }, async () => {
+		while (i < lista.length) { const j = i++; wynik[j] = await f(lista[j]) }
+	}))
+	return wynik
+}
+
+export async function laczeDziala() {
+	for (const url of CFG.kontrola_lacza) try { if ((await pobierz(url)).kod < 500) return true } catch {}
+	return false
+}
+
+async function powiadom(env: Env, zmiany: { usluga: string; z: Stan; na: Stan; opis: string }[]) {
+	if (!env.WEBHOOK_URL) return
+	for (const z of zmiany) try {
+		await (await fetch(env.WEBHOOK_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(10000),
+			body: JSON.stringify({ ...z, text: `${z.usluga}: ${z.z} -> ${z.na}. ${z.opis}` }) })).body?.cancel()
+	} catch (e) { console.error('Webhook nie zadziałał', (e as Error).message) }
+}
+
+export async function runda(env: Env) {
+	await przygotujBaze(env)
+	const t = teraz()
+	if (!(await laczeDziala())) {
+		await zapiszMigawke(env, t, false, [])
+		return
+	}
+	const [wyniki, stare, komunikaty] = await Promise.all([
+		grupami(CFG.uslugi, 5, zmierz),
+		env.DB.prepare('SELECT * FROM stan').all<Wiersz>(),
+		pobierz(`${CFG.latarnia}/messages`).then((r) => (r.kod === 200 ? ((JSON.parse(r.tresc) ?? []) as unknown[]).slice(-10) : null)).catch(() => null),
+	])
+	const wg = new Map(stare.results.map((w) => [w.id, w]))
+	const zapisy: D1PreparedStatement[] = [], zmiany: Parameters<typeof powiadom>[1] = []
+	CFG.uslugi.forEach((u, i) => {
+		const w = wg.get(u.id), n = ustal(u, wyniki[i], w, t)
+		const dobry = n.stan === 'ok' || n.stan === 'wolno'
+		zapisy.push(
+			env.DB.prepare(`INSERT INTO stan(id,stan,ms,opis,t,porazki,bylo_ok) VALUES(?,?,?,?,?,?,?)
+				ON CONFLICT(id) DO UPDATE SET stan=excluded.stan, ms=excluded.ms, opis=excluded.opis, t=excluded.t, porazki=excluded.porazki, bylo_ok=excluded.bylo_ok`)
+				.bind(u.id, n.stan, n.ms, n.opis, t, n.porazki, n.byloOk),
+			env.DB.prepare(`INSERT INTO kubelek VALUES(?,?,?,?,?,?,?) ON CONFLICT(id,k) DO UPDATE SET n=n+excluded.n, dobre=dobre+excluded.dobre,
+				ms_suma=ms_suma+excluded.ms_suma, ms_n=ms_n+excluded.ms_n, waga=max(waga,excluded.waga)`)
+				.bind(u.id, Math.floor(t / POL_H), n.stan === 'brak' ? 0 : 1, dobry ? 1 : 0, dobry ? n.ms : 0, dobry ? 1 : 0, WAGA[n.stan]),
+		)
+		if (w && w.t && w.stan !== n.stan) {
+			zapisy.push(env.DB.prepare('INSERT OR REPLACE INTO zdarzenie VALUES(?,?,?,?,?)').bind(t, u.id, w.stan, n.stan, n.opis))
+			if (w.stan === 'awaria' || n.stan === 'awaria') zmiany.push({ usluga: u.nazwa, z: w.stan, na: n.stan, opis: n.opis })
+		}
+	})
+	if (t % 86400 < 60) for (const [tab, kol, prog] of [['kubelek', 'k', Math.floor(t / POL_H) - 90 * KUBELKI], ['zdarzenie', 't', t - 90 * 86400], ['zgloszenia', 'kw', Math.floor(t / 900) - 700]] as const)
+		zapisy.push(env.DB.prepare(`DELETE FROM ${tab} WHERE ${kol}<?`).bind(prog))
+	zapisy.push(env.DB.prepare('DELETE FROM zglosil WHERE t<?').bind(t - 3600))
+	await env.DB.batch(zapisy)
+	await zapiszMigawke(env, t, true, komunikaty)
+	await powiadom(env, zmiany)
+}
+
+/** Gotowy JSON dla strony: raz na minutę, żeby wejście na stronę czytało jeden wiersz bazy. */
+async function zapiszMigawke(env: Env, t: number, lacze: boolean, komunikaty: unknown[] | null) {
+	const od = Math.floor(t / POL_H) - KUBELKI + 1, kw = Math.floor(t / 900)
+	const [stany, kub, zdarz, zgl] = (await env.DB.batch([
+		env.DB.prepare('SELECT * FROM stan'),
+		env.DB.prepare(`SELECT * FROM kubelek WHERE id IN (${CFG.uslugi.map(() => '?').join()}) AND k>=?`).bind(...CFG.uslugi.map((u) => u.id), od),
+		env.DB.prepare('SELECT * FROM zdarzenie ORDER BY t DESC LIMIT 30'),
+		env.DB.prepare('SELECT id, SUM(CASE WHEN kw>=? THEN n ELSE 0 END) swieze, SUM(CASE WHEN kw<? THEN n ELSE 0 END) dawne FROM zgloszenia WHERE kw>=? GROUP BY id').bind(kw - 1, kw - 1, kw - 673),
+	])).map((r) => r.results as any[])
+	const wg = new Map<string, Wiersz>(stany.map((w) => [w.id, w]))
+	if (!lacze) {	// zostaje ostatni znany pomiar, ale strona wie, że to nasze łącze
+		const stara = await meta(env, 'migawka')
+		if (stara) await ustawMeta(env, 'migawka', JSON.stringify({ ...JSON.parse(stara), lacze: false })).run()
+		return
+	}
+	const uslugi = CFG.uslugi.map((u) => {
+		const w = wg.get(u.id), moje = kub.filter((k) => k.id === u.id), z = zgl.find((x) => x.id === u.id)
+		const historia = new Array(KUBELKI).fill(null), czasy = new Array(KUBELKI).fill(null)
+		let n = 0, dobre = 0
+		for (const k of moje) {
+			historia[k.k - od] = Z_WAGI[k.waga]
+			if (k.ms_n) czasy[k.k - od] = Math.round(k.ms_suma / k.ms_n)
+			n += k.n; dobre += k.dobre
+		}
+		const swieze = z?.swieze ?? 0
+		return {
+			id: u.id, nazwa: u.nazwa, grupa: u.grupa, typ: u.typ, url: u.url, zalezy_od: u.zalezy_od, rada: u.rada, x: u.x, y: u.y, laczy: u.laczy ?? [],
+			stan: w?.stan ?? 'brak', ms: w?.ms ?? null, opis: w?.opis ?? 'Jeszcze nie sprawdzono', historia, czasy,
+			glebokosc: u.typ === 'latarnia' ? 'komunikat' : u.typ === 'api' || robotSwiezy(w, t) ? 'funkcja' : u.tekst ? 'tresc' : 'serwer',
+			zgloszenia: swieze, duzo_zgloszen: swieze >= Math.max(CFG.prog_zgloszen, (6 * (z?.dawne ?? 0)) / 672),
+			dostepnosc: n ? Math.round((10000 * dobre) / n) / 100 : null,
+		}
+	})
+	await ustawMeta(env, 'migawka', JSON.stringify({ tytul: CFG.tytul, demo: false, t, lacze, interwal_s: CFG.interwal_s, komunikaty, uslugi, zdarzenia: zdarz })).run()
+}

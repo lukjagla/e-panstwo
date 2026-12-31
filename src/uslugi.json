@@ -1,0 +1,252 @@
+{
+  "tytul": "e-Państwo na żywo",
+  "interwal_s": 60,
+  "timeout_s": 10,
+  "wolno_ms": 3000,
+  "proby_do_awarii": 2,
+  "prog_zgloszen": 5,
+  "kontrola_lacza": [
+    "https://www.google.com/generate_204",
+    "https://www.cloudflare.com/cdn-cgi/trace"
+  ],
+  "latarnia": "https://api-latarnia.ksef.mf.gov.pl",
+  "sciezki": [
+    {
+      "nazwa": "gabinet.gov.pl do Profilu Zaufanego",
+      "kroki": [
+        {
+          "usluga": "gabinet",
+          "otworz": "https://gabinet.gov.pl/",
+          "czekaj": "Witaj w gabinecie"
+        },
+        {
+          "usluga": "wk",
+          "kliknij": "Zaloguj się",
+          "host": "login.gov.pl",
+          "czekaj": "Wybierz sposób, w jaki chcesz to zrobić"
+        },
+        {
+          "usluga": "pz",
+          "kliknij": "Profil zaufany",
+          "host": "pz.gov.pl",
+          "czekaj": "Nazwa użytkownika lub adres e-mail"
+        }
+      ]
+    },
+    {
+      "nazwa": "gabinet.gov.pl do kodu mObywatela",
+      "kroki": [
+        {
+          "usluga": "gabinet",
+          "otworz": "https://gabinet.gov.pl/",
+          "czekaj": "Witaj w gabinecie"
+        },
+        {
+          "usluga": "wk",
+          "kliknij": "Zaloguj się",
+          "host": "login.gov.pl",
+          "czekaj": "Wybierz sposób, w jaki chcesz to zrobić"
+        },
+        {
+          "usluga": "mob",
+          "kliknij": "Aplikacja mObywatel",
+          "host": "login.mobywatel.gov.pl",
+          "czekaj": "Kod QR wygaśnie za"
+        }
+      ]
+    }
+  ],
+  "uslugi": [
+    {
+      "id": "pz",
+      "nazwa": "Profil Zaufany",
+      "grupa": "Logowanie",
+      "typ": "http",
+      "url": "https://pz.gov.pl/",
+      "zalezy_od": [],
+      "rada": "Zaloguj się aplikacją mObywatel, e-dowodem albo przez bank.",
+      "x": 10,
+      "y": 36,
+      "laczy": [
+        "wk"
+      ]
+    },
+    {
+      "id": "mob",
+      "nazwa": "mObywatel",
+      "grupa": "Logowanie",
+      "typ": "http",
+      "url": "https://mobywatel.gov.pl/",
+      "zalezy_od": [],
+      "rada": "Miej przy sobie dowód osobisty. Do logowania użyj Profilu Zaufanego lub banku.",
+      "x": 10,
+      "y": 68,
+      "laczy": [
+        "wk"
+      ]
+    },
+    {
+      "id": "wk",
+      "nazwa": "login.gov.pl",
+      "grupa": "Logowanie",
+      "typ": "http",
+      "url": "https://login.gov.pl/",
+      "zalezy_od": [],
+      "rada": "Użyj logowania, które omija login.gov.pl, np. loginu i hasła do eZUS albo certyfikatu KSeF.",
+      "x": 33,
+      "y": 52
+    },
+    {
+      "id": "ksef",
+      "nazwa": "KSeF (Latarnia MF)",
+      "grupa": "Podatki i firma",
+      "typ": "latarnia",
+      "url": "https://api-latarnia.ksef.mf.gov.pl/status",
+      "zalezy_od": [],
+      "rada": "Sprawdź komunikat MF i tryb wystawiania faktur, który z niego wynika.",
+      "x": 87,
+      "y": 8
+    },
+    {
+      "id": "ksefapi",
+      "nazwa": "KSeF API",
+      "grupa": "Podatki i firma",
+      "typ": "api",
+      "url": "https://api.ksef.mf.gov.pl/v2/auth/challenge",
+      "zalezy_od": [],
+      "rada": "Nie ponawiaj wysyłki w pętli. Zostaw faktury w kolejce programu i porównaj ze stanem Latarni.",
+      "metoda": "POST",
+      "pole": "challenge",
+      "x": 87,
+      "y": 24,
+      "laczy": [
+        "ksef"
+      ]
+    },
+    {
+      "id": "ksefap",
+      "nazwa": "Aplikacja Podatnika KSeF",
+      "grupa": "Podatki i firma",
+      "typ": "http",
+      "url": "https://ap.ksef.mf.gov.pl/",
+      "zalezy_od": [
+        "wk"
+      ],
+      "rada": "Wystaw fakturę z programu księgowego przez API.",
+      "x": 50,
+      "y": 10,
+      "laczy": [
+        "ksefapi"
+      ]
+    },
+    {
+      "id": "podatki",
+      "nazwa": "e-Urząd Skarbowy",
+      "grupa": "Podatki i firma",
+      "typ": "http",
+      "url": "https://www.podatki.gov.pl/",
+      "zalezy_od": [
+        "wk"
+      ],
+      "rada": "Zapisz godzinę i zrzut ekranu, jeśli goni Cię termin.",
+      "x": 58,
+      "y": 23
+    },
+    {
+      "id": "p1rec",
+      "nazwa": "P1 e-recepta",
+      "grupa": "Zdrowie",
+      "typ": "tls",
+      "url": "https://sus.ezdrowie.gov.pl/services/ObslugaReceptyWS",
+      "zalezy_od": [],
+      "rada": "Przejdź na procedurę placówki na czas niedostępności P1.",
+      "x": 87,
+      "y": 40
+    },
+    {
+      "id": "gabinet",
+      "nazwa": "gabinet.gov.pl",
+      "grupa": "Zdrowie",
+      "typ": "http",
+      "url": "https://gabinet.gov.pl/",
+      "zalezy_od": [
+        "wk"
+      ],
+      "rada": "Pracuj w programie gabinetowym, jeśli P1 odpowiada.",
+      "x": 62,
+      "y": 37,
+      "laczy": [
+        "p1rec"
+      ]
+    },
+    {
+      "id": "ikp",
+      "nazwa": "Internetowe Konto Pacjenta",
+      "grupa": "Zdrowie",
+      "typ": "http",
+      "url": "https://pacjent.gov.pl/",
+      "zalezy_od": [
+        "wk"
+      ],
+      "rada": "Kod recepty pacjent ma też w SMS-ie lub e-mailu, jeśli je włączył.",
+      "x": 63.5,
+      "y": 51,
+      "laczy": [
+        "p1rec"
+      ]
+    },
+    {
+      "id": "ewus",
+      "nazwa": "eWUŚ",
+      "grupa": "Zdrowie",
+      "typ": "http",
+      "url": "https://ewus.nfz.gov.pl/ws-broker-server-ewus/services/Auth?wsdl",
+      "zalezy_od": [],
+      "rada": "Przyjmij oświadczenie pacjenta o ubezpieczeniu.",
+      "tekst": "wsdl:definitions",
+      "x": 87,
+      "y": 62
+    },
+    {
+      "id": "epuap",
+      "nazwa": "ePUAP",
+      "grupa": "Urząd i ZUS",
+      "typ": "http",
+      "url": "https://epuap.gov.pl/",
+      "zalezy_od": [
+        "wk"
+      ],
+      "rada": "Sprawdź, czy pismo można wysłać przez e-Doręczenia.",
+      "x": 58,
+      "y": 79
+    },
+    {
+      "id": "edor",
+      "nazwa": "e-Doręczenia",
+      "grupa": "Urząd i ZUS",
+      "typ": "http",
+      "url": "https://edoreczenia.gov.pl/",
+      "zalezy_od": [
+        "wk"
+      ],
+      "rada": "Spróbuj wejść do skrzynki przez mObywatel.gov.pl.",
+      "x": 62,
+      "y": 65
+    },
+    {
+      "id": "zus",
+      "nazwa": "ZUS",
+      "grupa": "Urząd i ZUS",
+      "typ": "http",
+      "url": "https://www.zus.pl/",
+      "zalezy_od": [
+        "wk"
+      ],
+      "rada": "Zaloguj się loginem i hasłem do eZUS zamiast przez login.gov.pl.",
+      "x": 50,
+      "y": 92
+    }
+  ],
+  "robot_wazny_s": 5400,
+  "robot_awaria_wazna_s": 1500
+}

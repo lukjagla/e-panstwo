@@ -1,0 +1,32 @@
+# e-Państwo na żywo
+
+Niezależny monitor KSeF, P1, mObywatela, login.gov.pl, ePUAP, ZUS i innych. Cloudflare Worker + D1 + Browser Run.
+
+## Wdrożenie
+
+```bash
+pnpm install
+pnpm run deploy
+```
+
+Bazę D1 zakłada wrangler, tabele tworzy Worker. Pierwsze dane pojawiają się po kilku minutach, bo Cloudflare rozsyła harmonogram do 15 minut.
+
+Z GitHuba: Cloudflare → Workers → Create → Import a repository, polecenie wdrożenia `pnpm run deploy`.
+
+- Alerty: `npx wrangler secret put WEBHOOK_URL` (n8n, Slack).
+- Własna domena: odkomentuj `routes` w `wrangler.jsonc`.
+- Robot logowania: `ROBOT_CO_MIN` w `wrangler.jsonc`. Darmowy plan daje 10 minut przeglądarki dziennie.
+- Usługi, ścieżki robota i miejsca na mapie: `src/uslugi.json`.
+
+## Zasady pomiaru
+
+- Awaria po 2 nieudanych próbach z rzędu. Gdy zawodzi łącze Workera, nic nie zapisujemy.
+- Usługa, której z sieci Cloudflare nigdy nie udało się otworzyć, ma stan „Brak danych”, a nie awarię.
+- Robot nie wpisuje haseł. Adresów osób zgłaszających nie zapisujemy, tylko skrót kasowany po godzinie.
+
+## Praca lokalna
+
+```bash
+pnpm dev    # http://localhost:8787
+curl "http://localhost:8787/__scheduled?cron=*+*+*+*+*"    # wymuś pomiar
+```

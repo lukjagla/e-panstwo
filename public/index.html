@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Czy działa KSeF, P1, mObywatel, login.gov.pl, ePUAP i ZUS? Niezależny monitoring na żywo.">
+<title>e-Państwo na żywo</title>
+<style>
+:root{--tlo:#08111f;--panel:#0f1b2e;--rant:#1e2f49;--tekst:#e8eff9;--szary:#93a5bf;--ok:#2fd6b5;--wolno:#f7b731;--zle:#ff5a67;--log:#9b8cff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--tlo);color:var(--tekst);font:14px/1.45 Inter,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
+h2{font-size:14px;font-weight:600;margin:0 0 10px}
+p{margin:0 0 8px}
+#app{display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) 350px;gap:12px;padding:12px;min-height:100vh}
+header{grid-column:1/-1;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header strong{font-size:18px;font-weight:650}
+#licz{padding:4px 11px;border-radius:99px;background:#2fd6b51f;color:var(--ok);font-weight:600}
+#licz.zle{background:#ff5a6726;color:#ff8c95}
+#uwaga{padding:4px 11px;border-radius:99px;background:var(--wolno);color:#1c1300}
+#zegar{margin-left:auto;font-size:22px;font-weight:600}
+#pomiar{color:var(--szary)}
+#mapa{position:relative;min-height:540px;border-radius:14px;overflow:hidden;background:radial-gradient(circle at 33% 52%,#14284a 0,#0b1729 42%,#091322 75%)}
+#mapa svg{position:absolute;inset:0;width:100%;height:100%}
+#napis{position:absolute;z-index:2;left:20px;top:16px;max-width:36%;font-size:21px;line-height:1.25;font-weight:600;margin:0;text-wrap:balance}
+#legenda{position:absolute;left:20px;bottom:14px;display:flex;flex-direction:column;gap:4px;color:var(--szary);font-size:13px}
+#legenda i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;background:var(--k)}
+.krag{fill:none;stroke:#8fb4ff;stroke-opacity:.09}
+.lin{fill:none;stroke:var(--k);stroke-width:1.6;stroke-opacity:.42}
+.lin.zle{stroke-width:2.4;stroke-opacity:.95;stroke-dasharray:3 7}
+.lin.cicho{stroke-opacity:.1}
+.pkt{fill:var(--k)}
+.ok{--k:var(--ok)}.wolno,.zagrozona,.zglaszana,.przerwa{--k:var(--wolno)}.awaria{--k:var(--zle)}.brak{--k:#6b7d98}.log{--k:var(--log)}
+.w{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:9px;text-align:left;padding:6px 12px 6px 9px;border-radius:10px;background:#0d192bd9;border:1px solid var(--rant);white-space:nowrap;transition:border-color .15s,background .15s}
+.w:hover{background:#15263f;border-color:var(--k)}
+.w[aria-pressed=true]{border-color:var(--k);background:#15263f}
+.w::before{content:"";flex:none;width:11px;height:11px;border-radius:50%;background:var(--k);box-shadow:0 0 0 4px color-mix(in srgb,var(--k) 22%,transparent)}
+.w b{display:block;font-weight:600;line-height:1.25}.w small{display:block;font-size:12.5px;color:var(--szary);line-height:1.25}
+.w.awaria{border-color:var(--zle);background:#34141d}.w.awaria small{color:#ffb3b9}
+.w.zagrozona small,.w.zglaszana small,.w.wolno small,.w.przerwa small{color:var(--wolno)}
+.w.wezel{padding:13px 18px 13px 14px;border-radius:14px}.w.wezel b{font-size:18px}.w.wezel::before{width:16px;height:16px}
+@media(prefers-reduced-motion:no-preference){.w.awaria::before{animation:puls 1.6s ease-out infinite}@keyframes puls{from{box-shadow:0 0 0 0 #ff5a6799}to{box-shadow:0 0 0 14px #ff5a6700}}}
+aside{grid-row:2/4;grid-column:2;display:flex;flex-direction:column;gap:12px;min-width:0}
+.panel{background:var(--panel);border:1px solid var(--rant);border-radius:12px;padding:14px 16px}
+#szcz h2{font-size:20px;margin:0}#szcz .st{color:var(--k);font-weight:600;margin-bottom:10px}
+#szcz .rada{border-left:3px solid var(--k);padding-left:10px}
+.szare{color:var(--szary)}.szare a,#szcz a{color:var(--tekst)}
+.para{display:flex;gap:24px;margin:4px 0 10px}.para b{display:block;font-size:24px;line-height:1.15;font-weight:600}.para span{color:var(--szary);font-size:13px}
+.wyk{display:block;width:100%;height:84px;margin:2px 0}.wyk path{fill:none;stroke:var(--k);stroke-width:1.8;vector-effect:non-scaling-stroke}.wyk rect{fill:var(--zle);opacity:.35}.wyk line{stroke:var(--rant);vector-effect:non-scaling-stroke}
+.os{display:flex;justify-content:space-between;color:var(--szary);font-size:12.5px;margin-bottom:10px}
+#zglos{background:#1c3253;border:1px solid #35527c;border-radius:8px;padding:7px 13px;margin-right:12px}#zglos:hover{background:#264270}#zglos:disabled{opacity:.6;cursor:default}
+ul{list-style:none;margin:0;padding:0}li{padding:5px 0;display:flex;gap:10px}li time{color:var(--szary);flex:none}
+#os24{display:grid;grid-template-columns:1fr 1fr;gap:3px 26px}
+.rz{display:grid;grid-template-columns:150px 1fr 52px;gap:10px;align-items:center;background:none;border:0;padding:1px 4px;border-radius:5px;text-align:left}
+.rz:hover,.rz[aria-pressed=true]{background:#1a2c48}.rz>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rz>span:last-child{text-align:right;color:var(--szary)}
+.h{display:flex;gap:1px;height:13px}.h i{flex:1;border-radius:1px;background:#1f3150}.h .ok{background:#219c86}.h .wolno,.h .przerwa{background:var(--wolno)}.h .awaria{background:var(--zle)}
+footer{grid-column:1/-1;color:var(--szary);font-size:13px;max-width:110ch}
+@media(max-width:1400px){#napis{max-width:27%;font-size:18px}}
+@media(max-width:1180px){#app{grid-template-columns:minmax(0,1fr)}aside{grid-row:auto;grid-column:1}.w{font-size:13px}#os24{grid-template-columns:1fr}}
+@media(max-width:860px){#mapa{min-height:0;padding:16px;display:grid;gap:8px;grid-template-columns:1fr}#mapa svg,#legenda{display:none}#napis{position:static;max-width:none;margin-bottom:6px}.w,.w.wezel{position:static;transform:none;padding:10px 12px}#zegar{font-size:18px}.rz{grid-template-columns:112px 1fr 48px}}
+</style></head><body><div id="app">
+<header><strong id="tytul"></strong><span id="licz" hidden></span><span id="uwaga" hidden></span><span id="zegar"></span><span id="pomiar"></span></header>
+<main id="mapa"><svg aria-hidden="true"></svg><h1 id="napis" aria-live="polite">Wczytuję stan usług</h1><div id="wezly" style="display:contents"></div>
+<div id="legenda"><span class="log"><i></i>Droga logowania</span><span class="ok"><i></i>Wymiana danych</span><span>Szybsze punkty to szybsza odpowiedź</span></div></main>
+<aside><section class="panel" id="szcz"></section><section class="panel"><h2>Ostatnie zmiany</h2><ul id="zdarz"></ul></section><section class="panel"><h2>Komunikaty KSeF</h2><ul id="kom"></ul></section></aside>
+<section class="panel"><h2>Ostatnie 24 godziny</h2><div id="os24"></div></section>
+<footer>„Działa” znaczy, że system wykonał sprawdzaną czynność, a „Serwer odpowiada”, że widzimy tylko serwer lub stronę. Nie logujemy się na konta, więc błędy po zalogowaniu widać tylko w zgłoszeniach. To niezależny monitoring, nie strona rządowa.</footer>
+</div><script>
+const $=s=>document.querySelector(s),OPIS={ok:'Działa',wolno:'Reaguje z trudem',awaria:'Nie działa',przerwa:'Przerwa serwisowa',brak:'Brak danych',zagrozona:'Kłopot z logowaniem?',zglaszana:'Ludzie zgłaszają problem'},
+GLEB={serwer:'Sprawdzamy tylko, czy serwer odpowiada.',tresc:'Sprawdzamy, czy odpowiedź ma właściwą treść.',funkcja:'Sprawdzamy działanie systemu: świeże dane z API albo przejście logowania.',komunikat:'To oficjalny komunikat ministerstwa, nie nasz pomiar.'};
+let D=null,wybrana=null,blad=false,klucz='';const wyslane=new Set();
+// Wszystko z serwera trafia na stronę jako tekst, nigdy jako HTML.
+function el(t,a={},...d){const e=document.createElement(t);for(const k in a)k==='class'?e.className=a[k]:e.setAttribute(k,a[k]);e.append(...d);return e}
+function sv(t,a={},...d){const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);e.append(...d);return e}
+const godz=t=>new Date(t*1000).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'}),znajdz=id=>D.uslugi.find(u=>u.id===id);
+const stoi=u=>u.stan==='awaria'||u.stan==='przerwa',winni=u=>u.zalezy_od.map(znajdz).filter(p=>p&&stoi(p));
+const widok=u=>!stoi(u)&&u.stan!=='brak'&&winni(u).length?'zagrozona':!stoi(u)&&u.duzo_zgloszen?'zglaszana':u.stan;
+const napis=u=>{const w=widok(u);return w==='ok'&&(u.glebokosc==='serwer'||u.glebokosc==='tresc')?'Serwer odpowiada':OPIS[w]};
+const lista=n=>n.length<2?n.join(''):n.slice(0,-1).join(', ')+' i '+n.at(-1);
+const procent=u=>u.dostepnosc==null?'brak':u.dostepnosc.toLocaleString('pl-PL',{maximumFractionDigits:1})+'%';
+function wybierz(id,skad){wybrana=id;rysuj();document.querySelector(`${skad} [data-id="${id}"]`)?.focus()}
+function wykres(u){const m=Math.max(...u.czasy.filter(x=>x!=null),1)*1.15,s=sv('svg',{class:'wyk',viewBox:'0 0 480 84',preserveAspectRatio:'none','aria-hidden':'true'});
+  for(const y of [1,42,83])s.append(sv('line',{x1:0,x2:480,y1:y,y2:y}));
+  u.historia.forEach((h,i)=>{if(h==='awaria')s.append(sv('rect',{x:i*10,y:0,width:10,height:84}))});
+  let d='',p=false;u.czasy.forEach((c,i)=>{if(c==null){p=false;return}d+=(p?'L':'M')+(i*10+5)+' '+(83-c/m*80).toFixed(1);p=true});s.append(sv('path',{d}));return s}
+function rysuj(){
+  const zle=D.uslugi.filter(u=>u.stan==='awaria'),zagr=D.uslugi.filter(u=>widok(u)==='zagrozona'),dobre=D.uslugi.filter(u=>u.stan==='ok'||u.stan==='wolno').length;
+  document.title=(zle.length?`(${zle.length}) `:'')+D.tytul;$('#tytul').textContent=D.tytul;
+  $('#licz').hidden=!D.t;$('#licz').textContent=`${dobre} z ${D.uslugi.length} odpowiada`;$('#licz').className=zle.length?'zle':'';
+  $('#pomiar').textContent=D.t?'pomiar '+godz(D.t):'';
+  const uw=blad?'Brak nowych danych. Widzisz ostatni znany stan.':D.demo?'Dane przykładowe, ta awaria jest zmyślona':!D.lacze?'Monitor stracił własne łącze. Stan z ostatniego pomiaru.':D.t&&D.teraz-D.t>4*D.interwal_s?'Pomiary stanęły. Dane są nieaktualne.':'';
+  $('#uwaga').textContent=uw;$('#uwaga').hidden=!uw;
+  const txt=!D.t?'Trwa pierwszy pomiar':zle.length?`${lista(zle.map(u=>u.nazwa))} nie działa.`+(zagr.length?` Logowanie może zawodzić w ${zagr.length} innych.`:''):D.uslugi.some(u=>widok(u)!=='ok')?'Część usług wymaga uwagi':'Wszystko odpowiada';
+  if($('#napis').textContent!==txt)$('#napis').textContent=txt;
+  if(!wybrana)wybrana=(zle[0]||D.uslugi[0]).id;
+  $('#wezly').replaceChildren(...D.uslugi.map(u=>{const w=widok(u),hub=D.uslugi.filter(x=>x.zalezy_od.includes(u.id)).length>2;
+    const b=el('button',{class:`w ${w}${hub?' wezel':''}`,'data-id':u.id,'aria-pressed':u.id===wybrana,style:`left:${u.x??50}%;top:${u.y??50}%`},el('span',{},el('b',{},u.nazwa),el('small',{},w==='ok'&&u.ms!=null?`${napis(u)}, ${u.ms} ms`:napis(u))));
+    b.onclick=()=>wybierz(u.id,'#wezly');return b}));
+  $('#os24').replaceChildren(...D.uslugi.map(u=>{const b=el('button',{class:'rz','data-id':u.id,'aria-pressed':u.id===wybrana},el('span',{},u.nazwa),el('span',{class:'h','aria-hidden':'true'},...u.historia.map(h=>el('i',{class:h&&h!=='brak'?h:''}))),el('span',{},procent(u)));b.onclick=()=>wybierz(u.id,'#os24');return b}));
+  szczegoly();
+  $('#zdarz').replaceChildren(...(D.zdarzenia.length?D.zdarzenia.slice(0,6).map(z=>el('li',{},el('time',{},godz(z.t)),el('span',{},(znajdz(z.id)||{nazwa:z.id}).nazwa+': '+(OPIS[z.na]||z.na).toLowerCase()))):[el('li',{class:'szare'},'Brak zmian od startu monitora.')]));
+  const okres=k=>[k.start,k.end].filter(Boolean).map(d=>new Date(d).toLocaleString('pl-PL',{dateStyle:'short',timeStyle:'short'})).join(' do ');
+  $('#kom').replaceChildren(...(!D.komunikaty?[el('li',{class:'szare'},'Nie udało się pobrać komunikatów z Latarni.')]:D.komunikaty.length?D.komunikaty.map(k=>el('li',{},el('time',{},okres(k)),el('span',{},k.title||k.text||k.type||'Komunikat MF'))):[el('li',{class:'szare'},'Ministerstwo nie ogłasza przerw ani awarii.')]));
+  linie()}
+function szczegoly(){const u=znajdz(wybrana),w=widok(u),dz=D.uslugi.filter(x=>x.zalezy_od.includes(u.id)),s=$('#szcz');s.className='panel '+w;
+  const b=el('button',{id:'zglos',type:'button'},wyslane.has(u.id)?'Zgłoszono':'Zgłoś problem');b.disabled=wyslane.has(u.id);
+  b.onclick=async()=>{b.disabled=true;try{const r=await fetch('api/zglos',{method:'POST',body:JSON.stringify({id:u.id})});if(!r.ok)throw 0;wyslane.add(u.id);b.textContent='Zgłoszono'}catch{b.disabled=false;b.textContent='Nie wysłano. Spróbuj ponownie'}};
+  s.replaceChildren(el('h2',{},u.nazwa),el('p',{class:'st'},napis(u)),
+    el('div',{class:'para'},el('div',{},el('b',{},u.ms==null||stoi(u)?'brak':u.ms+' ms'),el('span',{},'czas odpowiedzi')),el('div',{},el('b',{},procent(u)),el('span',{},'dostępność, 24 h')),el('div',{},el('b',{},String(u.zgloszenia)),el('span',{},'zgłoszenia, 30 min'))),
+    wykres(u),el('div',{class:'os'},el('span',{},'24 h temu'),el('span',{},'teraz')),
+    ...(w!=='ok'&&w!=='brak'?[el('p',{class:'rada'},u.rada)]:[]),
+    ...(w==='zagrozona'?[el('p',{},'Usługa odpowiada, ale logowanie idzie przez '+lista(winni(u).map(p=>p.nazwa))+'.')]:[]),
+    ...(dz.length?[el('p',{},'Logują przez nią: '+lista(dz.map(x=>x.nazwa))+'.')]:[]),
+    el('p',{class:'szare'},(u.opis?u.opis.replace(/\.?$/,'. '):'')+(GLEB[u.glebokosc]||'')),
+    el('div',{},b,el('a',{href:u.url,rel:'noopener noreferrer',target:'_blank'},'Otwórz adres')))}
+function linie(){const m=$('#mapa').getBoundingClientRect(),svg=$('#mapa svg'),kr=[];
+  for(const u of D.uslugi){for(const id of u.zalezy_od)if(znajdz(id))kr.push([znajdz(id),u,'log']);for(const id of u.laczy)if(znajdz(id))kr.push([u,znajdz(id),znajdz(id).zalezy_od.length||D.uslugi.some(x=>x.zalezy_od.includes(id))?'log':'ok'])}
+  // Punkty płyną dalej przy odświeżeniu; rysujemy od nowa tylko po zmianie.
+  const nowy=[m.width,m.height,wybrana,...D.uslugi.map(u=>u.stan+Math.round((u.ms||0)/250))].join();if(nowy===klucz)return;klucz=nowy;
+  svg.replaceChildren();if(m.width<860)return;
+  const c=u=>[u.x/100*m.width,u.y/100*m.height],ruch=!matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const hub=D.uslugi.find(u=>D.uslugi.filter(x=>x.zalezy_od.includes(u.id)).length>2);
+  if(hub)for(const r of [.13,.24,.36,.5])svg.append(sv('circle',{class:'krag',cx:c(hub)[0],cy:c(hub)[1],r:r*m.width}));
+  const sasiad=kr.some(([a,b])=>a.id===wybrana||b.id===wybrana);
+  for(const [a,b,rodz] of kr){const [x1,y1]=c(a),[x2,y2]=c(b),dx=(x2-x1)/2,d=Math.abs(x2-x1)<30?`M${x1} ${y1}L${x2} ${y2}`:`M${x1} ${y1}C${x1+dx} ${y1} ${x2-dx} ${y2} ${x2} ${y2}`;
+    const zle=stoi(a)||stoi(b),moja=a.id===wybrana||b.id===wybrana;
+    svg.append(sv('path',{d,class:`lin ${zle?'awaria zle':rodz}${sasiad&&!moja&&!zle?' cicho':''}`}));
+    if(ruch&&!zle){const t=Math.min(9,Math.max(1.8,(b.ms||800)/200));for(const i of [0,1])svg.append(sv('circle',{r:2.6,class:'pkt '+rodz},sv('animateMotion',{dur:t+'s',begin:-i*t/2+'s',repeatCount:'indefinite',path:d})))}}}
+async function odswiez(){try{const r=await fetch('api/stan');if(!r.ok)throw 0;D=await r.json();blad=false}catch{blad=true;if(!D)$('#napis').textContent='Nie mogę połączyć się z serwerem monitora. Odśwież stronę za chwilę.'}if(D)rysuj()}
+const tik=()=>$('#zegar').textContent=new Date().toLocaleTimeString('pl-PL');tik();setInterval(tik,1000);
+new ResizeObserver(()=>D&&linie()).observe($('#mapa'));odswiez();setInterval(()=>document.hidden||odswiez(),60000);document.addEventListener('visibilitychange',()=>document.hidden||odswiez());
+</script></body></html>

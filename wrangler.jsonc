@@ -1,0 +1,26 @@
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "e-panstwo",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-10-02",
+	"compatibility_flags": ["nodejs_compat"],
+	// Strona leży w public/, Worker obsługuje /api/*.
+	"assets": {
+		"directory": "./public",
+		"run_worker_first": ["/api/*"]
+	},
+	// Bez database_id: wrangler sam zakłada bazę przy pierwszym wdrożeniu. Tabele tworzy Worker.
+	"d1_databases": [{ "binding": "DB", "database_name": "e-panstwo" }],
+	"browser": { "binding": "PRZEGLADARKA" },
+	"ratelimits": [
+		{ "name": "LIMIT_ZGLOSZEN", "namespace_id": "3001", "simple": { "limit": 10, "period": 60 } }
+	],
+	// Pomiary co minutę, a co 5 minut także sprawdzenie, czy pora na robota logowania.
+	"triggers": { "crons": ["* * * * *"] },
+	// Darmowy plan daje 10 minut przeglądarki dziennie, stąd 60. W płatnym planie wpisz 5.
+	"vars": { "ROBOT_CO_MIN": "60" },
+	"workers_dev": true,
+	// Własna domena, gdy będzie wybrana:
+	// "routes": [{ "pattern": "status.setluk.pl", "custom_domain": true }],
+	"observability": { "enabled": true }
+}
