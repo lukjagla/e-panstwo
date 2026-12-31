@@ -2,6 +2,7 @@
 <html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Czy działa KSeF, P1, mObywatel, login.gov.pl, ePUAP, ZUS, KRS, BLIK, Allegro i Microsoft 365? Niezależny monitoring na żywo.">
 <title>Czy działa KSeF, e-recepta, ZUS? Awarie e-usług na żywo</title>
+<link rel="icon" href="/favicon.ico" sizes="32x32"><link rel="icon" id="ikona" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest">
 <link rel="canonical" href="https://status.setluk.pl/">
 <link rel="preload" href="/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="theme-color" content="#08111f">
@@ -100,7 +101,7 @@ function wykres(u){const od=poczatek(u),n=48-od,k=480/n,cz=u.czasy.slice(od),por
   s.append(sv('path',{d:pole,class:'pole'}),sv('path',{d}));return s}
 function rysuj(){
   const zle=D.uslugi.filter(u=>u.stan==='awaria'),zagr=D.uslugi.filter(u=>widok(u)==='zagrozona'),dobre=D.uslugi.filter(u=>u.stan==='ok'||u.stan==='wolno').length;
-  document.title=(zle.length?`(${zle.length}) `:'')+TYT;$('#tytul').textContent=D.tytul;
+  document.title=(zle.length?`(${zle.length}) `:'')+TYT;const ik=zle.length?'/favicon-awaria.svg':'/favicon.svg';if($('#ikona').getAttribute('href')!==ik)$('#ikona').setAttribute('href',ik);$('#tytul').textContent=D.tytul;
   $('#zapisz').hidden=!D.zapisy;$('#licz').hidden=!D.t;$('#licz').textContent=zle.length?`Awarie: ${zle.length}`:'Bez awarii';$('#licz').className=zle.length?'zle':'';
   tik();
   const uw=blad?'Brak nowych danych. Widzisz ostatni znany stan.':D.demo?'Dane przykładowe, ta awaria jest zmyślona':!D.lacze?'Monitor stracił własne łącze. Stan z ostatniego pomiaru.':D.t&&D.teraz-D.t>4*D.interwal_s?'Pomiary stanęły. Dane są nieaktualne.':'';
