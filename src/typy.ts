@@ -2,11 +2,17 @@ import dane from './uslugi.json'
 
 export type Stan = 'ok' | 'wolno' | 'awaria' | 'przerwa' | 'brak'
 export interface Usluga {
-	id: string; nazwa: string; grupa: string; typ: 'http' | 'api' | 'tls' | 'latarnia'; url: string
+	id: string; nazwa: string; grupa: string; typ: 'http' | 'api' | 'tls' | 'latarnia' | 'operator' | 'wiele'; url: string
 	zalezy_od: string[]; rada: string; laczy?: string[]; x?: number; y?: number
 	tekst?: string; metoda?: string; /** Ścieżka do wartości, która musi być w odpowiedzi API. */ pole?: string
 	/** Własny próg "wolno", gdy usługa z natury odpowiada wolniej. */ wolno_ms?: number
+	/** Adres dla człowieka, gdy mierzymy API. */ strona?: string
+	/** Kody HTTP, którymi zdrowe API odpowiada komuś bez klucza. */ kody?: number[]
+	/** typ 'operator': oficjalne strony stanu (Statuspage) i ich składniki. */ zrodla?: { nazwa: string; url: string; skladniki: string[] }[]
+	/** typ 'wiele': kilka niezależnych serwerów tej samej usługi. */ adresy?: [nazwa: string, url: string][]
 }
+/** Stan podaje operator, więc nie liczymy prób i nie szukamy winy w naszym łączu. */
+export const zKomunikatu = (u: Usluga) => u.typ === 'latarnia' || u.typ === 'operator'
 export interface Krok { usluga: string; otworz?: string; kliknij?: string; host?: string; czekaj: string }
 export interface Cfg {
 	tytul: string; interwal_s: number; timeout_s: number; wolno_ms: number; proby_do_awarii: number; proby_bez_odpowiedzi: number

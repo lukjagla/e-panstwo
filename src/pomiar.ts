@@ -1,5 +1,5 @@
 import { connect } from 'cloudflare:sockets'
-import { CFG, type Env, type Stan, type Usluga, type Wiersz } from './typy'
+import { CFG, zKomunikatu, type Env, type Stan, type Usluga, type Wiersz } from './typy'
 import { powiadom, type Teraz } from './alarm'
 import { meta, przygotujBaze, ustawMeta } from './baza'
 
@@ -25,15 +25,16 @@ const pole = (j: any, sciezka: string) => sciezka.split('.').reduce((x, k) => x?
 const gladko = (s: string) => s.replace(/\s+/g, ' ').toLowerCase()
 
 export function ocenStrone(u: Usluga, kod: number, tresc: string): [Stan, string] {
-	if ([401, 403, 429].includes(kod)) return ['brak', `Serwer odrzuca automatyczny pomiar, HTTP ${kod}`]
-	if (kod >= 400) return ['awaria', `Strona zwraca błąd, HTTP ${kod}`]
+	const bezKlucza = u.kody?.includes(kod)
+	if (!bezKlucza && [401, 403, 429].includes(kod)) return ['brak', `Serwer odrzuca automatyczny pomiar, HTTP ${kod}`]
+	if (!bezKlucza && kod >= 400) return ['awaria', `Strona zwraca błąd, HTTP ${kod}`]
 	const tytul = /<title[^>]*>([^<]{1,200})/i.exec(tresc)?.[1].replace(/\s+/g, ' ').trim() ?? ''
 	if (tytul) TYTULY[u.id] = tytul
 	if (/przerwa|prace (serwisowe|techniczne|konserwac)|niedostępn|konserwacj|maintenance|unavailable/i.test(tytul)) return ['przerwa', `Strona pokazuje komunikat: ${tytul}`]
 	if (!u.tekst) return ['ok', `Strona odpowiada, HTTP ${kod}. Treść nie jest sprawdzana.`]
 	// Najpierw tani test: darmowy plan ma 10 ms procesora na całą rundę.
 	return tresc.includes(u.tekst) || gladko(tresc).includes(gladko(u.tekst))
-		? ['ok', 'Strona się otwiera i ma właściwą treść']
+		? ['ok', bezKlucza ? 'API odpowiada prawidłowo i prosi o klucz' : 'Strona się otwiera i ma właściwą treść']
 		: ['awaria', `Strona się otwiera, ale brakuje na niej tekstu: ${u.tekst}`]
 }
 
@@ -62,15 +63,51 @@ async function polacz(url: string) {
 	}
 }
 
+type Skladnik = { name: string; status: string }
+const pamiec = new Map<string, { t: number; dane: Promise<Skladnik[] | null> }>()
+/** Składniki ze strony stanu operatora. Dwie usługi z tej samej strony pobierają ją raz. */
+function skladniki(url: string) {
+	const m = pamiec.get(url)
+	if (m && Date.now() - m.t < 30000) return m.dane
+	const dane = pobierz(url).then(({ kod, tresc }) => (kod === 200 ? (JSON.parse(tresc).components as Skladnik[]) ?? null : null)).catch(() => null)
+	pamiec.set(url, { t: Date.now(), dane })
+	return dane
+}
+
+/** Awaria dopiero, gdy każdy operator zgłasza ją dla każdego składnika. Kłopot u jednego to jeszcze nie awaria usługi. */
+export function ocenOperatorow(dane: { nazwa: string; ile: number; lista: Skladnik[] | null }[]): [Stan, string] {
+	const wszystkie = dane.flatMap((d) => (d.lista ?? []).map((s) => ({ ...s, kto: d.nazwa })))
+	if (!wszystkie.length) return ['brak', 'Nie udało się odczytać strony stanu operatora']
+	const komplet = dane.every((d) => d.lista?.length === d.ile)
+	const zle = wszystkie.filter((s) => s.status !== 'operational'), pada = zle.filter((s) => /outage/.test(s.status))
+	const czytali = [...new Set(wszystkie.map((s) => s.kto))].join(' i ')
+	if (!zle.length) return ['ok', `Bez zgłoszonych awarii: ${czytali}`]
+	const opis = `Kłopot zgłasza ${[...new Set(zle.map((s) => `${s.kto} (${s.name})`))].join(', ')}`
+	if (komplet && pada.length === wszystkie.length && pada.some((s) => s.status === 'major_outage')) return ['awaria', opis]
+	if (zle.length === wszystkie.length && zle.every((s) => s.status === 'under_maintenance')) return ['przerwa', `Prace techniczne: ${czytali}`]
+	return ['wolno', opis]
+}
+
+/** Odpowiada aplikacja albo jej serwer. Kody 502-504 i 52x znaczą, że za bramą nikogo nie ma. 526 to tylko nieznany certyfikat. */
+async function zyje(url: string) {
+	for (let i = 0; i < 2; i++) try {
+		const t0 = Date.now()
+		const r = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(4000), headers: { 'User-Agent': 'monitor-e-uslug/1.0' }, cf: { cacheTtl: 0 } })
+		await r.body?.cancel()
+		if (![502, 503, 504, 520, 521, 522, 523, 524, 530].includes(r.status)) return Date.now() - t0
+	} catch {}
+	return null
+}
+
 /** Po ciszy próbuje jeszcze raz, bo z sieci Cloudflare pojedyncze połączenia bywają gubione. */
 export async function zmierz(u: Usluga): Promise<Wynik> {
 	const w = await zmierzRaz(u)
-	return w[3] && u.typ !== 'tls' ? zmierzRaz(u) : w
+	return w[3] && u.typ !== 'tls' && u.typ !== 'wiele' ? zmierzRaz(u) : w
 }
 
 async function zmierzRaz(u: Usluga): Promise<Wynik> {
 	const t0 = Date.now()
-	let stan: Stan, opis: string, cisza = false
+	let stan: Stan, opis: string, cisza = false, czas: number | null = null
 	try {
 		if (u.typ === 'tls') {
 			const droga = await dosiegnij(u.url)
@@ -78,6 +115,15 @@ async function zmierzRaz(u: Usluga): Promise<Wynik> {
 			;[stan, opis] = droga
 				? ['ok', `Serwer przyjmuje połączenia (${droga}). Bez certyfikatu nie widać, czy operacje przechodzą.`]
 				: ['awaria', 'Serwer nie przyjmuje połączeń']
+		} else if (u.typ === 'operator') {
+			const dane = await Promise.all(u.zrodla!.map(async (z) => ({ nazwa: z.nazwa, ile: z.skladniki.length, lista: (await skladniki(z.url))?.filter((s) => z.skladniki.includes(s.name)) ?? null })))
+			;[stan, opis] = ocenOperatorow(dane)
+		} else if (u.typ === 'wiele') {
+			const czasy = await grupami(u.adresy!, 2, ([, url]) => zyje(url))
+			const nie = u.adresy!.filter((_, i) => czasy[i] === null).map(([n]) => n), dobre = czasy.filter((x) => x !== null).sort((a, b) => a - b)
+			czas = dobre[dobre.length >> 1] ?? null
+			cisza = !dobre.length
+			;[stan, opis] = cisza ? ['awaria', 'Nie odpowiada żaden serwer'] : nie.length ? ['wolno', `Nie odpowiada: ${nie.join(', ')}`] : ['ok', `Odpowiadają wszystkie sprawdzane serwery (${u.adresy!.length})`]
 		} else {
 			const { kod, tresc } = await pobierz(u.url, u.metoda)
 			if (u.typ === 'latarnia') {
@@ -92,10 +138,10 @@ async function zmierzRaz(u: Usluga): Promise<Wynik> {
 			} else [stan, opis] = ocenStrone(u, kod, tresc)
 		}
 	} catch (e) {
-		cisza = u.typ !== 'latarnia' && !(e instanceof SyntaxError)
-		;[stan, opis] = [u.typ === 'latarnia' ? 'brak' : 'awaria', `Brak odpowiedzi: ${(e as Error).message}`.slice(0, 200)]
+		cisza = !zKomunikatu(u) && !(e instanceof SyntaxError)
+		;[stan, opis] = [zKomunikatu(u) ? 'brak' : 'awaria', `Brak odpowiedzi: ${(e as Error).message}`.slice(0, 200)]
 	}
-	const ms = Date.now() - t0
+	const ms = czas ?? Date.now() - t0
 	return [stan === 'ok' && ms > (u.wolno_ms ?? CFG.wolno_ms) ? 'wolno' : stan, ms, opis, cisza]
 }
 
@@ -105,7 +151,7 @@ const robotSwiezy = (w: Wiersz | undefined, t: number) => !!w?.r_stan && w.r_sta
 export function ustal(u: Usluga, [stan, ms, opis, cisza]: Wynik, w: Wiersz | undefined, t: number, zPolski = true) {
 	// bylo_ok to dwa bity: 1 – udał się kiedyś zwykły pomiar, 2 – udał się kiedyś robot.
 	const byloOk = (w?.bylo_ok ?? 0) | (stan === 'ok' || stan === 'wolno' ? 1 : 0) | (w?.r_stan === 'ok' ? 2 : 0)
-	if (stan === 'awaria' && u.typ !== 'latarnia' && (!(byloOk & 1) || (cisza && !zPolski))) {
+	if (stan === 'awaria' && !zKomunikatu(u) && (!(byloOk & 1) || (cisza && !zPolski))) {
 		// Bez Warszawy mierzymy z drugiego końca świata, skąd połączenia giną. Cisza niczego wtedy nie dowodzi.
 		// Zostaje robot, jeśli jego usługa wpuszcza.
 		if (robotSwiezy(w, t) && byloOk & 2 && !(cisza && !zPolski && w!.r_stan !== 'ok')) return { stan: w!.r_stan!, ms: null, opis: `${w!.r_opis}. Sprawdzamy to rzadziej niż co minutę.`, porazki: 0, byloOk }
@@ -118,12 +164,13 @@ export function ustal(u: Usluga, [stan, ms, opis, cisza]: Wynik, w: Wiersz | und
 		else if (stan === 'ok') opis = w!.r_opis!
 	}
 	let porazki = 0
-	if (stan === 'awaria' && u.typ !== 'latarnia') {
+	if (stan === 'awaria' && !zKomunikatu(u)) {
 		porazki = (w?.porazki ?? 0) + 1
 		const ile = cisza ? CFG.proby_bez_odpowiedzi : CFG.proby_do_awarii
 		if (porazki < ile && w?.stan !== 'awaria') [stan, opis] = ['wolno', `Nieudana próba ${porazki} z ${ile}, sprawdzam dalej. ${opis}`]
 	}
-	return { stan, ms, opis, porazki, byloOk }
+	// Czas strony stanu operatora nic nie mówi o szybkości samej usługi.
+	return { stan, ms: u.typ === 'operator' ? null : ms, opis, porazki, byloOk }
 }
 
 async function grupami<T, R>(lista: T[], ile: number, f: (x: T) => Promise<R>) {
@@ -278,9 +325,9 @@ async function zapiszMigawke(env: Env, t: number, lacze: boolean, komunikaty: un
 		}
 		const swieze = z?.swieze ?? 0
 		return {
-			id: u.id, nazwa: u.nazwa, grupa: u.grupa, typ: u.typ, url: u.url, zalezy_od: u.zalezy_od, rada: u.rada, x: u.x, y: u.y, laczy: u.laczy ?? [],
+			id: u.id, nazwa: u.nazwa, grupa: u.grupa, typ: u.typ, url: u.strona ?? u.url, zalezy_od: u.zalezy_od, rada: u.rada, x: u.x, y: u.y, laczy: u.laczy ?? [],
 			stan: w?.stan ?? 'brak', ms: w?.ms ?? null, opis: w?.opis ?? 'Jeszcze nie sprawdzono', historia, czasy,
-			glebokosc: u.typ === 'latarnia' ? 'komunikat' : u.typ === 'api' || robotSwiezy(w, t) ? 'funkcja' : u.tekst ? 'tresc' : 'serwer',
+			glebokosc: zKomunikatu(u) ? 'komunikat' : u.typ === 'api' || robotSwiezy(w, t) ? 'funkcja' : u.tekst ? 'tresc' : 'serwer',
 			zgloszenia: swieze, duzo_zgloszen: swieze >= Math.max(CFG.prog_zgloszen, (6 * (z?.dawne ?? 0)) / 672),
 			dostepnosc: n ? Math.round((10000 * dobre) / n) / 100 : null,
 		}

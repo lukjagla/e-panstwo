@@ -424,6 +424,267 @@
       "url": "https://przegladarka-ekw.ms.gov.pl/eukw_prz/KsiegiWieczyste/wyszukiwanieKW",
       "zalezy_od": [],
       "rada": "Odpis dostaniesz też w sądzie, w wydziale ksiąg wieczystych."
+    },
+    {
+      "id": "crbr",
+      "nazwa": "CRBR",
+      "grupa": "Rejestry i dane",
+      "typ": "http",
+      "url": "https://crbr.podatki.gov.pl/adcrbr/",
+      "zalezy_od": [],
+      "rada": "Zapisz godzinę i zrzut ekranu z błędem. Sprawdź, czy ministerstwo ogłosiło przerwę.",
+      "tekst": "ADCRBR"
+    },
+    {
+      "id": "nfz",
+      "nazwa": "SZOI i portale NFZ",
+      "grupa": "Placówka medyczna",
+      "typ": "wiele",
+      "url": "https://www.nfz.gov.pl/",
+      "zalezy_od": [],
+      "rada": "Zostaw raport w programie i wyślij go później. Przy terminie zadzwoń do swojego oddziału NFZ.",
+      "adresy": [
+        [
+          "Dolnośląski",
+          "https://broker.nfz-wroclaw.pl/api/broker"
+        ],
+        [
+          "Kujawsko-Pomorski",
+          "https://serwer-ks.nfz-bydgoszcz.pl/kaas/services/Auth?wsdl"
+        ],
+        [
+          "Lubelski",
+          "https://www-2.nfz-lublin.pl/kaas/services/Auth?wsdl"
+        ],
+        [
+          "Łódzki",
+          "https://broker.nfz-lodz.pl/api/broker"
+        ],
+        [
+          "Małopolski",
+          "https://broker.nfz-krakow.pl/api/broker"
+        ],
+        [
+          "Mazowiecki",
+          "https://szoi.nfz-warszawa.pl/kaas/services/Auth?wsdl"
+        ],
+        [
+          "Opolski",
+          "https://broker.nfz-opole.pl/api/broker"
+        ],
+        [
+          "Podkarpacki",
+          "https://broker.nfz-rzeszow.pl/api/broker"
+        ],
+        [
+          "Podlaski",
+          "https://sdsikch.nfz-bialystok.pl/kaas/services/Auth?wsdl"
+        ],
+        [
+          "Pomorski",
+          "https://konkurs.nfz-gdansk.pl:8443/api/broker"
+        ],
+        [
+          "Śląski",
+          "https://rum.nfz-katowice.pl/api/broker"
+        ],
+        [
+          "Świętokrzyski",
+          "https://aplikacje.nfz-kielce.pl/kaas/services/Auth?wsdl"
+        ],
+        [
+          "Warmińsko-Mazurski",
+          "https://sds.nfz-olsztyn.pl/kaas/services/Auth?wsdl"
+        ],
+        [
+          "Wielkopolski",
+          "https://szoi.nfz.poznan.pl/kaas/services/Auth?wsdl"
+        ],
+        [
+          "Zachodniopomorski",
+          "https://szoi.nfz-szczecin.pl/kaas/services/Auth?wsdl"
+        ]
+      ]
+    },
+    {
+      "id": "ezla",
+      "nazwa": "e-ZLA",
+      "grupa": "Placówka medyczna",
+      "typ": "tls",
+      "url": "https://pue.zus.pl:8001/",
+      "zalezy_od": [],
+      "rada": "Wystaw zwolnienie na formularzu wydrukowanym z systemu. Wprowadź je do ZUS w ciągu 3 dni roboczych.",
+      "strona": "https://www.zus.pl/ezus/logowanie?jezyk=pl"
+    },
+    {
+      "id": "erej",
+      "nazwa": "e-Rejestracja",
+      "grupa": "Placówka medyczna",
+      "typ": "http",
+      "url": "https://pacjent.gov.pl/e-rejestracja",
+      "zalezy_od": [
+        "wk"
+      ],
+      "rada": "Zadzwoń do przychodni. Rejestracja umówi termin.",
+      "tekst": "e-rejestrac"
+    },
+    {
+      "id": "platnik",
+      "nazwa": "Płatnik (serwery ZUS)",
+      "grupa": "Kadry i przetargi",
+      "typ": "wiele",
+      "url": "https://www.zus.pl/firmy/program-platnik",
+      "zalezy_od": [],
+      "rada": "W ustawieniach przekazu wybierz „Automatyczny wybór” serwera ZUS i ponów wysyłkę.",
+      "adresy": [
+        [
+          "Warszawa",
+          "https://www.ewd2.warszawa.zus.pl/"
+        ],
+        [
+          "Wrocław",
+          "https://www.ewd2.wroclaw.zus.pl/"
+        ]
+      ]
+    },
+    {
+      "id": "sodir",
+      "nazwa": "PFRON SODiR",
+      "grupa": "Kadry i przetargi",
+      "typ": "http",
+      "url": "https://sod.pfron.org.pl/",
+      "zalezy_od": [],
+      "rada": "Zapisz godzinę i zrzut ekranu. Przy terminie zadzwoń do PFRON.",
+      "tekst": "SYSTEM OBSŁUGI DOFINANSOWAŃ"
+    },
+    {
+      "id": "epfron",
+      "nazwa": "e-PFRON2",
+      "grupa": "Kadry i przetargi",
+      "typ": "http",
+      "url": "https://pracodawca.pfron.gov.pl/",
+      "zalezy_od": [],
+      "rada": "Zapisz godzinę i zrzut ekranu. Deklarację wyślij, gdy system wróci.",
+      "tekst": "e-PFRON2"
+    },
+    {
+      "id": "ezam",
+      "nazwa": "e-Zamówienia",
+      "grupa": "Kadry i przetargi",
+      "typ": "api",
+      "url": "https://ezamowienia.gov.pl/mo-board/api/v1/notice?NoticeType=ContractNotice&PublicationDateFrom=2026-12-01&PublicationDateTo=2026-12-02&PageSize=1",
+      "zalezy_od": [],
+      "rada": "Zrób zrzut ekranu z godziną i od razu napisz do zamawiającego.",
+      "pole": "0.bzpNumber",
+      "strona": "https://ezamowienia.gov.pl/pl/"
+    },
+    {
+      "id": "blik",
+      "nazwa": "BLIK",
+      "grupa": "Płatności",
+      "typ": "operator",
+      "url": "https://www.blik.com/",
+      "zalezy_od": [],
+      "rada": "Zapłać kartą albo zwykłym przelewem. Przed ponowną próbą sprawdź historię konta.",
+      "zrodla": [
+        {
+          "nazwa": "PayU",
+          "url": "https://status.secure.payu.com/api/v2/summary.json",
+          "skladniki": [
+            "BLIK"
+          ]
+        },
+        {
+          "nazwa": "Autopay",
+          "url": "https://status.autopay.eu/api/v2/summary.json",
+          "skladniki": [
+            "BLIK"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "autopay",
+      "nazwa": "Autopay",
+      "grupa": "Płatności",
+      "typ": "operator",
+      "url": "https://status.autopay.eu/",
+      "zalezy_od": [],
+      "rada": "Włącz w sklepie drugiego operatora albo przelew tradycyjny.",
+      "zrodla": [
+        {
+          "nazwa": "Autopay",
+          "url": "https://status.autopay.eu/api/v2/summary.json",
+          "skladniki": [
+            "BLIK",
+            "PBL - PayByLink",
+            "Karty płatnicze"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p24",
+      "nazwa": "Przelewy24",
+      "grupa": "Płatności",
+      "typ": "http",
+      "url": "https://secure.przelewy24.pl/api/v1/testAccess",
+      "zalezy_od": [],
+      "rada": "Włącz w sklepie drugiego operatora albo przelew tradycyjny.",
+      "tekst": "Incorrect authentication",
+      "kody": [
+        401
+      ],
+      "strona": "https://www.przelewy24.pl/"
+    },
+    {
+      "id": "allegro",
+      "nazwa": "Allegro API",
+      "grupa": "Zakupy i biuro",
+      "typ": "http",
+      "url": "https://api.allegro.pl/me",
+      "zalezy_od": [],
+      "rada": "Zamówienia obsłuż ręcznie na Allegro. Program dociągnie je, gdy API wróci.",
+      "tekst": "\"errors\"",
+      "kody": [
+        401,
+        406
+      ],
+      "strona": "https://api.allegrostatus.pl/"
+    },
+    {
+      "id": "inpost",
+      "nazwa": "InPost ShipX",
+      "grupa": "Zakupy i biuro",
+      "typ": "api",
+      "url": "https://api-shipx-pl.easypack24.net/v1/statuses",
+      "zalezy_od": [],
+      "rada": "Etykiety utwórz w Menedżerze Paczek albo poczekaj z nadaniem.",
+      "pole": "items",
+      "strona": "https://inpost.pl/"
+    },
+    {
+      "id": "m365",
+      "nazwa": "Microsoft 365, logowanie",
+      "grupa": "Zakupy i biuro",
+      "typ": "api",
+      "url": "https://login.microsoftonline.com/common/v2.0/.well-known/openid-configuration",
+      "zalezy_od": [],
+      "rada": "Nie wylogowuj się z otwartych aplikacji. Pracuj na plikach zapisanych na dysku.",
+      "pole": "token_endpoint",
+      "strona": "https://status.cloud.microsoft/"
+    },
+    {
+      "id": "exchange",
+      "nazwa": "Exchange Online, poczta",
+      "grupa": "Zakupy i biuro",
+      "typ": "api",
+      "url": "https://outlook.office365.com/autodiscover/autodiscover.json/v1.0/postmaster@microsoft.com?Protocol=EWS",
+      "zalezy_od": [],
+      "rada": "Nie zmieniaj ustawień Outlooka. Maile zostaną w skrzynce nadawczej do powrotu usługi.",
+      "pole": "Url",
+      "wolno_ms": 5000,
+      "strona": "https://status.cloud.microsoft/"
     }
   ],
   "robot_wazny_s": 5400,

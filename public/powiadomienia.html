@@ -27,7 +27,7 @@ button.glowny{background:var(--ok);border-color:var(--ok);color:#04231d;font-wei
 <form id="f" novalidate>
 <div id="polemail"><label class="pole" for="mail">Adres e-mail</label><input id="mail" type="email" autocomplete="email" required></div>
 <div class="pulapka" aria-hidden="true"><label>Strona<input id="www" tabindex="-1" autocomplete="off"></label></div>
-<fieldset><legend>O czym pisać</legend><div class="szybko"><button type="button" data-z="zdrowie">Dla przychodni</button><button type="button" data-z="biuro">Dla biura rachunkowego</button><button type="button" data-z="wszystko">Wszystko</button></div><div id="lista"></div></fieldset>
+<fieldset><legend>O czym pisać</legend><div class="szybko"><button type="button" data-z="zdrowie">Dla przychodni</button><button type="button" data-z="biuro">Dla biura rachunkowego</button><button type="button" data-z="sklep">Dla sklepu internetowego</button><button type="button" data-z="wszystko">Wszystko</button></div><div id="lista"></div></fieldset>
 <label class="o zgoda"><input type="checkbox" id="kontakt"><span>SETLUK może napisać do mnie na ten adres z ofertą pomocy informatycznej. To nieobowiązkowe, zgodę cofniesz w każdej chwili.</span></label>
 <div class="rzad"><button class="glowny" id="wyslij">Włącz powiadomienia</button><button type="button" id="usun" hidden>Wypisz mnie i usuń dane</button></div>
 </form>
@@ -39,7 +39,7 @@ button.glowny{background:var(--ok);border-color:var(--ok);color:#04231d;font-wei
 <p>Powiadomienia są pomocą, nie gwarancją: mail może się spóźnić, a monitor nie widzi błędów po zalogowaniu.</p></section>
 </main><script>
 const $=s=>document.querySelector(s),token=(/^#t=([0-9a-f]{64})$/.exec(location.hash)||[])[1];
-const ZEST={zdrowie:['p1rec','gabinet','ikp','ewus','zus','wk','pz','mob'],biuro:['ksef','ksefapi','ksefap','podatki','zus','epuap','edor','wk','pz','mob','krs','ceidg','regon','bialalista','vies','nbp']};
+const ZEST={zdrowie:['p1rec','gabinet','ikp','ewus','nfz','ezla','erej','zus','wk','pz','mob'],biuro:['ksef','ksefapi','ksefap','podatki','zus','epuap','edor','wk','pz','mob','krs','ceidg','regon','bialalista','vies','nbp','crbr','platnik','sodir','epfron'],sklep:['blik','autopay','p24','allegro','inpost','ksef','ksefapi','bialalista','vies']};
 const info=(t,zle)=>{const i=$('#info');i.textContent=t;i.className=zle?'zle':'';i.hidden=!t;if(t)i.scrollIntoView({block:'nearest'})};
 const pola=()=>[...document.querySelectorAll('#lista input')],zaznacz=ids=>pola().forEach(p=>p.checked=!ids||ids.includes(p.value));
 const wybor=()=>({uslugi:pola().filter(p=>p.checked).map(p=>p.value),kontakt:$('#kontakt').checked});

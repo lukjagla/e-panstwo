@@ -24,6 +24,14 @@ Z GitHuba: Cloudflare → Workers → Create → Import a repository, polecenie 
 
 `src/strony.ts` tworzy `/czy-dziala/…`, spis `/czy-dziala` i `/sitemap.xml`. Porady prawne były sprawdzane 31.12.2026, przeglądaj je co jakiś czas. Lista linków w `public/index.html` (`#czy`) i mapa `STR` są wpisane na stałe: po dodaniu podstrony uzupełnij je.
 
+## Typy usług w `src/uslugi.json`
+
+- `http`: strona z właściwym tekstem (`tekst`). `kody` to odpowiedzi zdrowego API dla kogoś bez klucza, np. 401.
+- `api`: odpowiedź JSON z polem `pole`. `tls`: serwer przyjmuje połączenia.
+- `wiele`: kilka serwerów tej samej usługi (`adresy`), np. oddziały NFZ. Awaria, gdy milczą wszystkie.
+- `operator`: oficjalne strony stanu Statuspage (`zrodla`), np. BLIK u PayU i Autopay. Awaria, gdy zgłaszają ją wszyscy.
+- Nowy adres sprawdź najpierw z Warszawy: wpisz do tabeli `meta` klucz `proba` z listą `[{"id":"x","url":"https://…"}]`. Wynik po minucie jest pod kluczem `proba_wynik`.
+
 ## Zasady pomiaru
 
 - Dwa punkty: węzeł Cloudflare najbliżej Warszawy (`placement`) mierzy wszystko, a czego nie dosięgnie, sprawdza węzeł harmonogramu. Skuteczność obu jest w tabeli `meta`, klucz `proby`.
