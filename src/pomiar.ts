@@ -1,5 +1,6 @@
 import { connect } from 'cloudflare:sockets'
 import { CFG, type Env, type Stan, type Usluga, type Wiersz } from './typy'
+import { powiadom, type Teraz } from './alarm'
 import { meta, przygotujBaze, ustawMeta } from './baza'
 
 /** cisza: serwer w ogóle nie odpowiedział. To słabszy dowód niż błąd zwrócony przez serwer. */
@@ -167,14 +168,6 @@ async function zDwochMiejsc(env: Env) {
 	return { zPolski: true, wezly: tu ? [polska.wezel, tu] : [polska.wezel], wyniki, proby }
 }
 
-async function powiadom(env: Env, zmiany: { usluga: string; z: Stan; na: Stan; opis: string }[]) {
-	if (!env.WEBHOOK_URL) return
-	for (const z of zmiany) try {
-		await (await fetch(env.WEBHOOK_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(10000),
-			body: JSON.stringify({ ...z, text: `${z.usluga}: ${z.z} -> ${z.na}. ${z.opis}` }) })).body?.cancel()
-	} catch (e) { console.error('Webhook nie zadziałał', (e as Error).message) }
-}
-
 export async function runda(env: Env) {
 	await przygotujBaze(env)
 	const t = teraz()
@@ -190,9 +183,10 @@ export async function runda(env: Env) {
 		pobierz(`${CFG.latarnia}/messages`).then((r) => (r.kod === 200 ? ((JSON.parse(r.tresc) ?? []) as unknown[]).slice(-10) : null)).catch(() => null),
 	])
 	const wg = new Map(stare.results.map((w) => [w.id, w]))
-	const zapisy: D1PreparedStatement[] = [], zmiany: Parameters<typeof powiadom>[1] = []
+	const zapisy: D1PreparedStatement[] = [], stany: Record<string, Teraz> = {}
 	CFG.uslugi.forEach((u, i) => {
 		const w = wg.get(u.id), n = ustal(u, wyniki[i], w, t, zPolski)
+		stany[u.id] = { stan: n.stan, opis: n.opis }
 		const dobry = n.stan === 'ok' || n.stan === 'wolno'
 		zapisy.push(
 			env.DB.prepare(`INSERT INTO stan(id,stan,ms,opis,t,porazki,bylo_ok) VALUES(?,?,?,?,?,?,?)
@@ -204,7 +198,6 @@ export async function runda(env: Env) {
 		)
 		if (w && w.t && w.stan !== n.stan) {
 			zapisy.push(env.DB.prepare('INSERT OR REPLACE INTO zdarzenie VALUES(?,?,?,?,?)').bind(t, u.id, w.stan, n.stan, n.opis))
-			if (w.stan === 'awaria' || n.stan === 'awaria') zmiany.push({ usluga: u.nazwa, z: w.stan, na: n.stan, opis: n.opis })
 		}
 	})
 	if (t % 86400 < 60) for (const [tab, kol, prog] of [['kubelek', 'k', Math.floor(t / POL_H) - 90 * KUBELKI], ['zdarzenie', 't', t - 90 * 86400], ['zgloszenia', 'kw', Math.floor(t / 900) - 700]] as const)
@@ -216,7 +209,7 @@ export async function runda(env: Env) {
 	zapisy.push(env.DB.prepare('DELETE FROM zglosil WHERE t<?').bind(t - 3600))
 	await env.DB.batch(zapisy)
 	await zapiszMigawke(env, t, true, komunikaty)
-	await powiadom(env, zmiany)
+	await powiadom(env, stany, t)
 }
 
 /** Gotowy JSON dla strony: raz na minutę, żeby wejście na stronę czytało jeden wiersz bazy. */

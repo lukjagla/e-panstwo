@@ -18,7 +18,14 @@
 	// Pomiary co minutę, a co 5 minut także sprawdzenie, czy pora na robota logowania.
 	"triggers": { "crons": ["* * * * *"] },
 	// Darmowy plan daje 10 minut przeglądarki dziennie, stąd 60. W płatnym planie wpisz 5.
-	"vars": { "ROBOT_CO_MIN": "60" },
+	"vars": {
+		"ROBOT_CO_MIN": "60",
+		"APP_URL": "https://status.setluk.pl",
+		"MAIL_FROM": "lukasz@setluk.pl",
+		"MAIL_TO": "lukasz@setluk.pl"
+	},
+	// Ta sama skrzynka co w allegro-vat. Worker może pisać tylko z niej i tylko do niej.
+	"send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["lukasz@setluk.pl"], "allowed_destination_addresses": ["lukasz@setluk.pl"] }],
 	// Punkt pomiarowy w Polsce: fetch() Workera działa w węźle najbliżej Warszawy.
 	// Harmonogram tego nie słucha, więc woła Workera przez SELF.
 	"placement": { "region": "gcp:europe-central2" },

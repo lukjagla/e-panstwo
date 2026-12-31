@@ -19,6 +19,10 @@ export interface Env {
 	PRZEGLADARKA: Fetcher
 	LIMIT_ZGLOSZEN: RateLimit
 	SELF: Fetcher
+	EMAIL: { send(m: { to: string; from: { name: string; email: string }; subject: string; text: string; html: string }): Promise<unknown> }
+	APP_URL: string
+	MAIL_FROM: string
+	MAIL_TO: string
 	ROBOT_CO_MIN: string
 	WEBHOOK_URL?: string
 }
