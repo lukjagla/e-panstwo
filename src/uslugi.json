@@ -65,16 +65,6 @@
           "czekaj": "Zaloguj się do Aplikacji Podatnika KSeF"
         }
       ]
-    },
-    {
-      "nazwa": "ePUAP",
-      "kroki": [
-        {
-          "usluga": "epuap",
-          "otworz": "https://epuap.gov.pl/",
-          "czekaj": "Załatwiaj sprawy urzędowe przez internet"
-        }
-      ]
     }
   ],
   "uslugi": [
