@@ -18,6 +18,7 @@ header strong{font-size:18px;font-weight:650}
 #licz.zle{background:#ff5a6726;color:#ff8c95}
 #uwaga{padding:4px 11px;border-radius:99px;background:var(--wolno);color:#1c1300}
 #zegar{margin-left:auto;font-size:22px;font-weight:600}
+#zapisz{background:var(--ok);color:#04231d;font-weight:600;text-decoration:none;border-radius:8px;padding:7px 14px}#zapisz:hover{background:#5fe6cb}
 #pomiar{color:var(--szary)}
 #mapa{position:relative;min-height:540px;border-radius:14px;overflow:hidden;background:radial-gradient(circle at 33% 52%,#14284a 0,#0b1729 42%,#091322 75%)}
 #mapa svg{position:absolute;inset:0;width:100%;height:100%}
@@ -58,7 +59,7 @@ footer{grid-column:1/-1;color:var(--szary);font-size:13px;max-width:110ch}
 @media(max-width:1180px){#app{grid-template-columns:minmax(0,1fr)}aside{grid-row:auto;grid-column:1}.w{font-size:13px}#os24{grid-template-columns:1fr}}
 @media(max-width:860px){#mapa{min-height:0;padding:16px;display:grid;gap:8px;grid-template-columns:1fr}#mapa svg,#legenda{display:none}#napis{position:static;max-width:none;margin-bottom:6px}.w,.w.wezel{position:static;transform:none;padding:10px 12px}#zegar{font-size:18px}.rz{grid-template-columns:112px 1fr 48px}}
 </style></head><body><div id="app">
-<header><strong id="tytul"></strong><span id="licz" hidden></span><span id="uwaga" hidden></span><span id="zegar"></span><span id="pomiar"></span></header>
+<header><strong id="tytul"></strong><span id="licz" hidden></span><span id="uwaga" hidden></span><a id="zapisz" href="/powiadomienia" hidden>Powiadom mnie o awarii</a><span id="zegar"></span><span id="pomiar"></span></header>
 <main id="mapa"><svg aria-hidden="true"></svg><h1 id="napis" aria-live="polite">Wczytuję stan usług</h1><div id="wezly" style="display:contents"></div>
 <div id="legenda"><span class="log"><i></i>Droga logowania</span><span class="ok"><i></i>Wymiana danych</span><span>Szybsze punkty to szybsza odpowiedź</span></div></main>
 <aside><section class="panel" id="szcz"></section><section class="panel"><h2>Ostatnie zmiany</h2><ul id="zdarz"></ul></section><section class="panel"><h2>Komunikaty KSeF</h2><ul id="kom"></ul></section></aside>
@@ -85,7 +86,7 @@ function wykres(u){const m=Math.max(...u.czasy.filter(x=>x!=null),1)*1.15,s=sv('
 function rysuj(){
   const zle=D.uslugi.filter(u=>u.stan==='awaria'),zagr=D.uslugi.filter(u=>widok(u)==='zagrozona'),dobre=D.uslugi.filter(u=>u.stan==='ok'||u.stan==='wolno').length;
   document.title=(zle.length?`(${zle.length}) `:'')+D.tytul;$('#tytul').textContent=D.tytul;
-  $('#licz').hidden=!D.t;$('#licz').textContent=`${dobre} z ${D.uslugi.length} odpowiada`;$('#licz').className=zle.length?'zle':'';
+  $('#zapisz').hidden=!D.zapisy;$('#licz').hidden=!D.t;$('#licz').textContent=`${dobre} z ${D.uslugi.length} odpowiada`;$('#licz').className=zle.length?'zle':'';
   $('#pomiar').textContent=D.t?'pomiar '+godz(D.t):'';
   const uw=blad?'Brak nowych danych. Widzisz ostatni znany stan.':D.demo?'Dane przykładowe, ta awaria jest zmyślona':!D.lacze?'Monitor stracił własne łącze. Stan z ostatniego pomiaru.':D.t&&D.teraz-D.t>4*D.interwal_s?'Pomiary stanęły. Dane są nieaktualne.':'';
   $('#uwaga').textContent=uw;$('#uwaga').hidden=!uw;

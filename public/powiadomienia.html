@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
+<meta name="description" content="Mail, gdy padnie KSeF, P1, login.gov.pl, eWUŚ albo ZUS. Bezpłatnie, bez konta.">
+<title>Powiadomienia o awariach</title>
+<style>
+:root{--tlo:#08111f;--panel:#0f1b2e;--rant:#2b405f;--tekst:#e8eff9;--szary:#a3b4cc;--ok:#2fd6b5;--zle:#ff8c95}
+*{box-sizing:border-box}body{margin:0;background:var(--tlo);color:var(--tekst);font:16px/1.55 Inter,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+main{max-width:680px;margin:0 auto;padding:28px 18px 60px}a{color:#8fd9ff}h1{font-size:30px;line-height:1.2;margin:18px 0 10px;text-wrap:balance}h2{font-size:18px;margin:34px 0 8px}p{margin:0 0 12px}
+[hidden]{display:none!important}:focus-visible{outline:2px solid #fff;outline-offset:2px}
+form{margin-top:22px}label{cursor:pointer}.pole{display:block;font-weight:600;margin-bottom:6px}
+input[type=email]{width:100%;font:inherit;color:inherit;background:var(--panel);border:1px solid #4a658e;border-radius:8px;padding:11px 13px}
+fieldset{border:0;padding:0;margin:24px 0 0;min-width:0}legend{font-weight:600;padding:0;margin-bottom:8px}
+.szybko{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}button{font:inherit;color:inherit;cursor:pointer;background:#1c3253;border:1px solid #41608f;border-radius:8px;padding:8px 14px}button:hover{background:#264270}
+button.glowny{background:var(--ok);border-color:var(--ok);color:#04231d;font-weight:650;padding:11px 20px}button.glowny:hover{background:#5fe6cb}button:disabled{opacity:.6;cursor:default}
+#lista{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px 26px}#lista b{display:block;font-weight:500;color:var(--szary);margin-bottom:4px}
+.o{display:flex;gap:10px;align-items:flex-start;padding:4px 0}.o input{width:18px;height:18px;margin:3px 0 0;accent-color:var(--ok);flex:none}
+.zgoda{margin:24px 0;padding-top:18px;border-top:1px solid var(--rant)}.rzad{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+#info{margin:18px 0;padding:12px 15px;border-radius:8px;background:#12342f;border:1px solid #2a7567}#info.zle{background:#34141d;border-color:#8d3a47}
+.dane{color:var(--szary);font-size:14.5px}.pulapka{position:absolute;left:-9999px}
+</style></head><body><main>
+<a href="/">Wróć do mapy usług</a>
+<h1 id="tyt">Dostań mail, gdy padnie KSeF albo P1</h1>
+<p id="wstep">Sprawdzamy usługi co minutę. Gdy któraś przestanie działać, napiszemy, co się stało i co zrobić. Drugi mail przyjdzie, gdy wróci. Bezpłatnie i bez konta.</p>
+<div id="info" role="status" hidden></div>
+<form id="f" novalidate>
+<div id="polemail"><label class="pole" for="mail">Adres e-mail</label><input id="mail" type="email" autocomplete="email" required></div>
+<div class="pulapka" aria-hidden="true"><label>Strona<input id="www" tabindex="-1" autocomplete="off"></label></div>
+<fieldset><legend>O czym pisać</legend><div class="szybko"><button type="button" data-z="zdrowie">Dla przychodni</button><button type="button" data-z="biuro">Dla biura rachunkowego</button><button type="button" data-z="wszystko">Wszystko</button></div><div id="lista"></div></fieldset>
+<label class="o zgoda"><input type="checkbox" id="kontakt"><span>SETLUK może napisać do mnie na ten adres z ofertą pomocy informatycznej. To nieobowiązkowe, zgodę cofniesz w każdej chwili.</span></label>
+<div class="rzad"><button class="glowny" id="wyslij">Włącz powiadomienia</button><button type="button" id="usun" hidden>Wypisz mnie i usuń dane</button></div>
+</form>
+<section class="dane"><h2>Co robimy z Twoim adresem</h2>
+<p>Administratorem danych jest Łukasz Jagła, SETLUK, Trąbki 340, 32-020 Wieliczka, <a href="mailto:lukasz@setluk.pl">lukasz@setluk.pl</a>.</p>
+<p>Adresu i wybranych usług używamy, żeby wysyłać zamówione powiadomienia (art. 6 ust. 1 lit. b RODO). Z ofertą napiszemy tylko za Twoją zgodą (art. 6 ust. 1 lit. a). Podanie adresu jest dobrowolne, ale bez niego nie wyślemy powiadomień.</p>
+<p>Dane trzymamy do wypisania się, a niepotwierdzony zapis przez 48 godzin. Przechowuje je i wysyła maile firma Cloudflare, która może przetwarzać dane także poza Europejskim Obszarem Gospodarczym na podstawie standardowych klauzul umownych.</p>
+<p>Możesz zażądać dostępu do danych, ich poprawienia, usunięcia, ograniczenia przetwarzania i przeniesienia, a także złożyć skargę do Prezesa Urzędu Ochrony Danych Osobowych. Nie podejmujemy decyzji automatycznie i nie profilujemy.</p>
+<p>Powiadomienia są pomocą, nie gwarancją: mail może się spóźnić, a monitor nie widzi błędów po zalogowaniu.</p></section>
+</main><script>
+const $=s=>document.querySelector(s),token=(/^#t=([0-9a-f]{64})$/.exec(location.hash)||[])[1];
+const ZEST={zdrowie:['p1rec','gabinet','ikp','ewus','zus','wk','pz','mob'],biuro:['ksef','ksefapi','ksefap','podatki','zus','epuap','edor','wk','pz','mob']};
+const info=(t,zle)=>{const i=$('#info');i.textContent=t;i.className=zle?'zle':'';i.hidden=!t;if(t)i.scrollIntoView({block:'nearest'})};
+const pola=()=>[...document.querySelectorAll('#lista input')],zaznacz=ids=>pola().forEach(p=>p.checked=!ids||ids.includes(p.value));
+const wybor=()=>({uslugi:pola().filter(p=>p.checked).map(p=>p.value),kontakt:$('#kontakt').checked});
+async function api(a,d){let r,j;try{r=await fetch(a,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});j=await r.json()}catch{throw Error('Brak połączenia. Spróbuj ponownie.')}if(!r.ok)throw Error(j.blad||'Coś nie zadziałało. Spróbuj ponownie.');return j}
+async function zajete(b,f){b.disabled=true;try{await f()}catch(e){info(e.message,true)}finally{b.disabled=false}}
+function pokazZapis(s){$('#polemail').hidden=true;$('#usun').hidden=false;zaznacz(s.uslugi);$('#kontakt').checked=s.kontakt;
+  $('#tyt').textContent=s.potwierdzono?'Twoje powiadomienia są włączone':'Potwierdź powiadomienia';
+  $('#wstep').textContent=(s.potwierdzono?'Piszemy na adres ':'Jeszcze jeden krok. Będziemy pisać na adres ')+s.mail+'.';$('#wyslij').textContent=s.potwierdzono?'Zapisz zmiany':'Potwierdzam, włącz powiadomienia';$('#f').dataset.stan=s.potwierdzono?'zmien':'potwierdz'}
+function koniec(t,w){$('#f').hidden=true;$('#tyt').textContent=t;$('#wstep').textContent=w;info('');scrollTo(0,0)}
+document.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>zaznacz(ZEST[b.dataset.z]));
+$('#f').onsubmit=e=>{e.preventDefault();zajete($('#wyslij'),async()=>{const w=wybor(),s=$('#f').dataset.stan;
+  if(!w.uslugi.length)throw Error('Wybierz co najmniej jedną usługę.');
+  if(!token||!s){if(!$('#mail').checkValidity()){$('#mail').focus();throw Error('Sprawdź adres e-mail.')}await api('/api/zapis',{mail:$('#mail').value,www:$('#www').value,...w});return koniec('Sprawdź skrzynkę','Wysłaliśmy mail z linkiem. Powiadomienia włączą się, gdy w niego klikniesz. Jeśli go nie widzisz, zajrzyj do spamu.')}
+  let r;if(s==='potwierdz'){await api('/api/zapis/zmien',{t:token,...w});r=await api('/api/zapis/potwierdz',{t:token});info('Gotowe. Napiszemy, gdy któraś z tych usług przestanie działać.')}else{r=await api('/api/zapis/zmien',{t:token,...w});info('Zmiany zapisane.')}pokazZapis(r)})};
+$('#usun').onclick=()=>zajete($('#usun'),async()=>{await api('/api/zapis/usun',{t:token});koniec('Wypisane','Usunęliśmy Twój adres. Nie wyślemy więcej powiadomień.')});
+(async()=>{try{const d=await(await fetch('/api/stan')).json(),g={};d.uslugi.forEach(u=>(g[u.grupa]??=[]).push(u));
+  $('#lista').replaceChildren(...Object.entries(g).map(([n,us])=>{const k=document.createElement('div'),b=document.createElement('b');b.textContent=n;k.append(b);us.forEach(u=>{const l=document.createElement('label'),i=document.createElement('input');l.className='o';i.type='checkbox';i.value=u.id;l.append(i,u.nazwa);k.append(l)});return k}));
+  if(token)pokazZapis(await api('/api/zapis/czytaj',{t:token}))}catch(e){info(e.message,true)}})();
+</script></body></html>

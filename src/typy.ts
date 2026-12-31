@@ -14,12 +14,17 @@ export interface Cfg {
 }
 export const CFG = dane as unknown as Cfg
 
+interface Poczta { send(m: { to: string; from: { name: string; email: string }; replyTo: string; subject: string; text: string; html: string; headers?: Record<string, string> }): Promise<unknown> }
 export interface Env {
 	DB: D1Database
 	PRZEGLADARKA: Fetcher
 	LIMIT_ZGLOSZEN: RateLimit
 	SELF: Fetcher
-	EMAIL: { send(m: { to: string; from: { name: string; email: string }; subject: string; text: string; html: string }): Promise<unknown> }
+	EMAIL: Poczta
+	EMAIL_KLIENCI: Poczta
+	LIMIT_ZAPISOW: RateLimit
+	/** 'otwarte' wpuszcza wszystkich, każda inna wartość tylko MAIL_TO. */
+	ZAPISY: string
 	APP_URL: string
 	MAIL_FROM: string
 	MAIL_TO: string

@@ -13,7 +13,8 @@
 	"d1_databases": [{ "binding": "DB", "database_name": "e-panstwo" }],
 	"browser": { "binding": "PRZEGLADARKA" },
 	"ratelimits": [
-		{ "name": "LIMIT_ZGLOSZEN", "namespace_id": "3001", "simple": { "limit": 10, "period": 60 } }
+		{ "name": "LIMIT_ZGLOSZEN", "namespace_id": "3001", "simple": { "limit": 10, "period": 60 } },
+		{ "name": "LIMIT_ZAPISOW", "namespace_id": "3002", "simple": { "limit": 10, "period": 60 } }
 	],
 	// Pomiary co minutę, a co 5 minut także sprawdzenie, czy pora na robota logowania.
 	"triggers": { "crons": ["* * * * *"] },
@@ -22,10 +23,14 @@
 		"ROBOT_CO_MIN": "60",
 		"APP_URL": "https://status.setluk.pl",
 		"MAIL_FROM": "lukasz@setluk.pl",
-		"MAIL_TO": "lukasz@setluk.pl"
+		"MAIL_TO": "lukasz@setluk.pl",
+		// "test": zapisać może się tylko MAIL_TO, a przycisk na stronie jest ukryty. "otwarte": wszyscy.
+		"ZAPISY": "test"
 	},
-	// Ta sama skrzynka co w allegro-vat. Worker może pisać tylko z niej i tylko do niej.
-	"send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["lukasz@setluk.pl"], "allowed_destination_addresses": ["lukasz@setluk.pl"] }],
+	// Ta sama skrzynka co w allegro-vat. EMAIL pisze tylko do właściciela.
+	"send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["lukasz@setluk.pl"], "allowed_destination_addresses": ["lukasz@setluk.pl"] },
+		// Do zapisanych osób. Obce adresy wymagają planu Workers Paid.
+		{ "name": "EMAIL_KLIENCI", "allowed_sender_addresses": ["lukasz@setluk.pl"] }],
 	// Punkt pomiarowy w Polsce: fetch() Workera działa w węźle najbliżej Warszawy.
 	// Harmonogram tego nie słucha, więc woła Workera przez SELF.
 	"placement": { "region": "gcp:europe-central2" },

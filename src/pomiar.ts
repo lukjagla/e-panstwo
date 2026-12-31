@@ -206,6 +206,7 @@ export async function runda(env: Env) {
 	const ile: Record<string, Record<string, [number, number]>> = JSON.parse(licznik ?? '{}')
 	for (const [w, id, cisza] of proby) { const x = ((ile[w] ??= {})[id] ??= [0, 0]); x[0]++; if (cisza) x[1]++ }
 	zapisy.push(ustawMeta(env, 'proby', JSON.stringify(ile)), ustawMeta(env, 'wezly', wezly.join(' ')))
+	zapisy.push(env.DB.prepare('DELETE FROM subskrypcja WHERE potwierdzono IS NULL AND utworzono<?').bind(t - 48 * 3600))
 	zapisy.push(env.DB.prepare('DELETE FROM zglosil WHERE t<?').bind(t - 3600))
 	await env.DB.batch(zapisy)
 	await zapiszMigawke(env, t, true, komunikaty)

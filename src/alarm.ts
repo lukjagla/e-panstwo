@@ -1,5 +1,6 @@
 import { CFG, type Env, type Stan, type Usluga } from './typy'
 import { meta, ustawMeta } from './baza'
+import { doKolejki, oproznijKolejke } from './kolejka'
 
 export interface Teraz { stan: Stan; opis: string }
 /** Awarie, o których już napisaliśmy: id usługi -> kiedy się zaczęły. */
@@ -30,30 +31,26 @@ export function ulozWiadomosc(uslugi: Usluga[], teraz: Record<string, Teraz>, al
 	return { temat, tresc: czesci.join('\n\n'), po }
 }
 
-async function wyslij(env: Env, temat: string, tresc: string) {
-	const tekst = `${tresc}\n\n${env.APP_URL}`
-	await env.EMAIL.send({
-		to: env.MAIL_TO, from: { name: 'e-Państwo na żywo', email: env.MAIL_FROM }, subject: temat, text: tekst,
-		html: `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;white-space:pre-line">${tekst.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</div>`,
-	})
-}
-
+/** Porównuje stan z wysłanymi alarmami i wkłada maile do kolejki: właścicielowi wszystko, zapisanym ich usługi. */
 export async function powiadom(env: Env, teraz: Record<string, Teraz>, t: number) {
-	const zapis = await meta(env, 'alarmy')
-	const w = zapis === null
-		? { temat: 'Powiadomienia włączone', tresc: 'Od teraz dostaniesz mail, gdy któraś usługa przestanie działać, i drugi, gdy wróci.', po: {} as Alarmy }
-		: ulozWiadomosc(CFG.uslugi, teraz, JSON.parse(zapis), t)
-	if (!w) return
-	try {
-		await wyslij(env, w.temat, w.tresc)
-	} catch (e) {	// stan alarmów zostaje bez zmian, więc za minutę spróbujemy znowu
-		const blad = `${(e as { code?: string }).code ?? ''} ${(e as Error).message}`.trim()
-		console.error('Mail nie wyszedł:', blad)
-		await ustawMeta(env, 'mail_blad', `${godz(t)} ${blad}`).run()
-		return
+	const alarmy: Alarmy = JSON.parse((await meta(env, 'alarmy')) ?? '{}')
+	const w = ulozWiadomosc(CFG.uslugi, teraz, alarmy, t)
+	if (w) {
+		const { results } = await env.DB.prepare('SELECT id, uslugi, potwierdzono FROM subskrypcja WHERE potwierdzono IS NOT NULL').all<{ id: string; uslugi: string; potwierdzono: number }>()
+		const maile = [doKolejki(env, '', w.temat, `${w.tresc}\n\n${env.APP_URL}`, t)]
+		for (const o of results) {
+			const moje: string[] = JSON.parse(o.uslugi)
+			// O końcu awarii piszemy tylko temu, kto dostał wiadomość o jej początku.
+			const lista = CFG.uslugi.filter((u) => moje.includes(u.id) && !(alarmy[u.id] < o.potwierdzono))
+			const m = ulozWiadomosc(lista, teraz, alarmy, t)
+			if (m) maile.push(doKolejki(env, o.id, m.temat, `${m.tresc}\n\n${env.APP_URL}`, t))
+		}
+		// Najpierw maile, na końcu alarmy: przerwany zapis powtórzy się za minutę, zamiast zgubić wiadomość.
+		for (let i = 0; i < maile.length; i += 90) await env.DB.batch(maile.slice(i, i + 90))
+		await ustawMeta(env, 'alarmy', JSON.stringify(w.po)).run()
+		if (env.WEBHOOK_URL) try {
+			await (await fetch(env.WEBHOOK_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(10000), body: JSON.stringify({ temat: w.temat, text: `${w.temat}\n\n${w.tresc}` }) })).body?.cancel()
+		} catch (e) { console.error('Webhook nie zadziałał', (e as Error).message) }
 	}
-	await env.DB.batch([ustawMeta(env, 'alarmy', JSON.stringify(w.po)), ustawMeta(env, 'mail_ostatni', `${godz(t)} ${w.temat}`)])
-	if (env.WEBHOOK_URL) try {
-		await (await fetch(env.WEBHOOK_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(10000), body: JSON.stringify({ temat: w.temat, text: `${w.temat}\n\n${w.tresc}` }) })).body?.cancel()
-	} catch (e) { console.error('Webhook nie zadziałał', (e as Error).message) }
+	await oproznijKolejke(env, t)
 }

@@ -13,7 +13,8 @@ Bazę D1 zakłada wrangler, tabele tworzy Worker. Pierwsze dane pojawiają się 
 
 Z GitHuba: Cloudflare → Workers → Create → Import a repository, polecenie wdrożenia `pnpm run deploy`.
 
-- Alerty mailowe: `MAIL_TO` i `send_email` w `wrangler.jsonc`. Mail przychodzi na początku i na końcu awarii. Nieudana wysyłka powtarza się co minutę, błąd jest w tabeli `meta`, klucz `mail_blad`.
+- Alerty mailowe: `MAIL_TO` i `send_email` w `wrangler.jsonc`. Mail przychodzi na początku i na końcu awarii. Maile idą przez kolejkę (tabela `wysylka`), nieudane wracają do niej przez 3 godziny. Ostatni błąd jest w tabeli `meta`, klucz `mail_blad`.
+- Zapisy klientów: `ZAPISY` w `wrangler.jsonc` („test” albo „otwarte”), strona `/powiadomienia`. Mail do obcych adresów wymaga planu Workers Paid.
 - Dodatkowo webhook: `npx wrangler secret put WEBHOOK_URL` (n8n, Slack).
 - Adres: https://status.setluk.pl (`routes` w `wrangler.jsonc`), zapasowo e-panstwo.lukjagla.workers.dev.
 - Robot logowania: `ROBOT_CO_MIN` w `wrangler.jsonc`. Darmowy plan daje 10 minut przeglądarki dziennie.
