@@ -23,7 +23,7 @@ export async function przejdz(b: Browser, sciezka: Cfg['sciezki'][number], ms = 
 				// Najpierw adres: strony przejściowe potrafią pokazać ten sam tekst.
 				if (k.host) await s.waitForURL((u) => u.hostname === k.host, { waitUntil: 'commit' })
 				await s.getByText(k.czekaj).filter({ visible: true }).first().waitFor()
-				wynik[k.usluga] = ['ok', `Droga logowania działa. Doszliśmy do ekranu „${k.czekaj}”.`]
+				wynik[k.usluga] = ['ok', `Usługa działa, doszliśmy aż do ekranu „${k.czekaj}”.`]
 				poprzednia = k.usluga
 			} catch {
 				const url = s.url()
