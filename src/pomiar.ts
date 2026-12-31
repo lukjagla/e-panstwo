@@ -18,11 +18,16 @@ async function pobierz(url: string, metoda: string | null = 'GET') {
 	return { kod: r.status, tresc: await r.text() }
 }
 
+/** Ostatnio widziane tytuły stron, do podejrzenia w meta 'tytuly'. */
+const TYTULY: Record<string, string> = {}
 const gladko = (s: string) => s.replace(/\s+/g, ' ').toLowerCase()
 
 export function ocenStrone(u: Usluga, kod: number, tresc: string): [Stan, string] {
 	if ([401, 403, 429].includes(kod)) return ['brak', `Serwer odrzuca automatyczny pomiar, HTTP ${kod}`]
 	if (kod >= 400) return ['awaria', `Strona zwraca błąd, HTTP ${kod}`]
+	const tytul = /<title[^>]*>([^<]{1,200})/i.exec(tresc)?.[1].replace(/\s+/g, ' ').trim() ?? ''
+	if (tytul) TYTULY[u.id] = tytul
+	if (/przerwa|prace (serwisowe|techniczne|konserwac)|niedostępn|konserwacj|maintenance|unavailable/i.test(tytul)) return ['przerwa', `Strona pokazuje komunikat: ${tytul}`]
 	if (!u.tekst) return ['ok', `Strona odpowiada, HTTP ${kod}. Treść nie jest sprawdzana.`]
 	// Najpierw tani test: darmowy plan ma 10 ms procesora na całą rundę.
 	return tresc.includes(u.tekst) || gladko(tresc).includes(gladko(u.tekst))
@@ -101,13 +106,13 @@ export function ustal(u: Usluga, [stan, ms, opis, cisza]: Wynik, w: Wiersz | und
 	if (stan === 'awaria' && u.typ !== 'latarnia' && (!(byloOk & 1) || (cisza && !zPolski))) {
 		// Bez Warszawy mierzymy z drugiego końca świata, skąd połączenia giną. Cisza niczego wtedy nie dowodzi.
 		// Zostaje robot, jeśli jego usługa wpuszcza.
-		if (robotSwiezy(w, t) && byloOk & 2 && !(cisza && !zPolski && w!.r_stan !== 'ok')) return { stan: w!.r_stan!, ms: null, opis: `${w!.r_opis}. Sprawdza to tylko robot, rzadziej niż co minutę.`, porazki: 0, byloOk }
+		if (robotSwiezy(w, t) && byloOk & 2 && !(cisza && !zPolski && w!.r_stan !== 'ok')) return { stan: w!.r_stan!, ms: null, opis: `${w!.r_opis}. Sprawdzamy to rzadziej niż co minutę.`, porazki: 0, byloOk }
 		return { stan: 'brak' as Stan, ms: null, opis: `Monitor nie może się połączyć ze swojej sieci. To nie dowodzi awarii. ${opis}`, porazki: 0, byloOk }
 	}
 	// Wynik robota "działa" nie zasłania świeższej awarii ze zwykłego pomiaru, bo robot chodzi rzadko.
 	if (robotSwiezy(w, t)) {
 		if (w!.r_stan === 'awaria') [stan, opis] = ['awaria', w!.r_opis!]
-		else if (w!.r_stan === 'wolno') [stan, opis] = [stan === 'ok' ? 'wolno' : stan, `Robot utknął, sprawdza ponownie. ${w!.r_opis}`]
+		else if (w!.r_stan === 'wolno') [stan, opis] = [stan === 'ok' ? 'wolno' : stan, `Kłopot na drodze logowania, sprawdzamy ponownie. ${w!.r_opis}`]
 		else if (stan === 'ok') opis = w!.r_opis!
 	}
 	let porazki = 0
@@ -138,13 +143,14 @@ export async function wezel(): Promise<string | null> {
 }
 export const laczeDziala = async () => (await wezel()) !== null
 
-export interface Seria { wezel: string | null; wyniki: Wynik[] }
+export interface Seria { wezel: string | null; wyniki: Wynik[]; tytuly?: Record<string, string> }
 export const ADRES_POMIARU = 'https://pomiar.wewnetrzny/api/_pomiar'
 
 /** Pełna seria pomiarów z miejsca, w którym działa ten kod. */
 export async function seria(): Promise<Seria> {
 	const w = await wezel()
-	return { wezel: w, wyniki: w ? await grupami(CFG.uslugi, 5, zmierz) : [] }
+	const wyniki = w ? await grupami(CFG.uslugi, 5, zmierz) : []
+	return { wezel: w, wyniki, tytuly: TYTULY }
 }
 
 /** Mierzy Warszawa. Czego nie dosięgnie, sprawdza jeszcze węzeł harmonogramu. Wystarczy, że uda się jednemu. */
@@ -153,7 +159,7 @@ async function zDwochMiejsc(env: Env) {
 		env.SELF.fetch(ADRES_POMIARU).then((r) => (r.ok ? r.json<Seria>() : null)).catch((e) => (console.error('Punkt w Polsce', (e as Error).message), null)),
 		wezel(),
 	])
-	if (!polska?.wezel) return tu ? { zPolski: false, wezly: [tu], wyniki: await grupami(CFG.uslugi, 5, zmierz), proby: [] } : null
+	if (!polska?.wezel) return tu ? { zPolski: false, wezly: [tu], wyniki: await grupami(CFG.uslugi, 5, zmierz), proby: [], tytuly: TYTULY } : null
 	const wyniki = [...polska.wyniki], proby = wyniki.map((w, i) => [polska.wezel!, CFG.uslugi[i].id, !!w[3]] as const)
 	const zle = wyniki.flatMap((w, i) => (w[0] === 'awaria' || w[3] ? [i] : []))
 	if (tu) {
@@ -165,7 +171,7 @@ async function zDwochMiejsc(env: Env) {
 			if (d[0] === 'ok' || d[0] === 'wolno' || (wyniki[i][3] && !d[3])) wyniki[i] = d
 		})
 	}
-	return { zPolski: true, wezly: tu ? [polska.wezel, tu] : [polska.wezel], wyniki, proby }
+	return { zPolski: true, wezly: tu ? [polska.wezel, tu] : [polska.wezel], wyniki, proby, tytuly: polska.tytuly ?? {} }
 }
 
 export async function runda(env: Env) {
@@ -176,7 +182,7 @@ export async function runda(env: Env) {
 		await zapiszMigawke(env, t, false, [])
 		return
 	}
-	const { wyniki, wezly, proby, zPolski } = pomiar
+	const { wyniki, wezly, proby, zPolski, tytuly } = pomiar
 	const [stare, licznik, komunikaty] = await Promise.all([
 		env.DB.prepare('SELECT * FROM stan').all<Wiersz>(),
 		meta(env, 'proby'),
@@ -205,7 +211,7 @@ export async function runda(env: Env) {
 	// Ile razy który węzeł nie dostał odpowiedzi: {"WAW":{"epuap":[próby, cisze]}}
 	const ile: Record<string, Record<string, [number, number]>> = JSON.parse(licznik ?? '{}')
 	for (const [w, id, cisza] of proby) { const x = ((ile[w] ??= {})[id] ??= [0, 0]); x[0]++; if (cisza) x[1]++ }
-	zapisy.push(ustawMeta(env, 'proby', JSON.stringify(ile)), ustawMeta(env, 'wezly', wezly.join(' ')))
+	zapisy.push(ustawMeta(env, 'proby', JSON.stringify(ile)), ustawMeta(env, 'wezly', wezly.join(' ')), ustawMeta(env, 'tytuly', JSON.stringify(tytuly)))
 	zapisy.push(env.DB.prepare('DELETE FROM subskrypcja WHERE potwierdzono IS NULL AND utworzono<?').bind(t - 48 * 3600))
 	zapisy.push(env.DB.prepare('DELETE FROM zglosil WHERE t<?').bind(t - 3600))
 	await env.DB.batch(zapisy)

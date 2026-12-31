@@ -65,6 +65,61 @@
           "czekaj": "Zaloguj się do Aplikacji Podatnika KSeF"
         }
       ]
+    },
+    {
+      "nazwa": "Internetowe Konto Pacjenta",
+      "kroki": [
+        {
+          "usluga": "ikp",
+          "otworz": "https://pacjent.gov.pl/ikp/zaloguj",
+          "host": "login.gov.pl",
+          "czekaj": "Wybierz sposób, w jaki chcesz to zrobić"
+        }
+      ]
+    },
+    {
+      "nazwa": "e-Urząd Skarbowy",
+      "kroki": [
+        {
+          "usluga": "podatki",
+          "otworz": "https://urzadskarbowy.gov.pl/",
+          "host": "login.mf.gov.pl",
+          "czekaj": "Login.gov.pl"
+        }
+      ]
+    },
+    {
+      "nazwa": "eZUS",
+      "kroki": [
+        {
+          "usluga": "zus",
+          "otworz": "https://www.zus.pl/ezus/logowanie?jezyk=pl",
+          "host": "www.zus.pl",
+          "czekaj": "Zaloguj się do eZUS"
+        }
+      ]
+    },
+    {
+      "nazwa": "e-Doręczenia",
+      "kroki": [
+        {
+          "usluga": "edor",
+          "otworz": "https://edoreczenia.gov.pl/",
+          "host": "login.gov.pl",
+          "czekaj": "Wybierz sposób, w jaki chcesz to zrobić"
+        }
+      ]
+    },
+    {
+      "nazwa": "ePUAP",
+      "kroki": [
+        {
+          "usluga": "epuap",
+          "otworz": "https://epuap.gov.pl/wps/myportal",
+          "host": "login.gov.pl",
+          "czekaj": "Wybierz sposób, w jaki chcesz to zrobić"
+        }
+      ]
     }
   ],
   "uslugi": [
@@ -155,7 +210,7 @@
       "nazwa": "e-Urząd Skarbowy",
       "grupa": "Podatki i firma",
       "typ": "http",
-      "url": "https://www.podatki.gov.pl/",
+      "url": "https://urzadskarbowy.gov.pl/",
       "zalezy_od": [
         "wk"
       ],
@@ -223,7 +278,7 @@
       "nazwa": "ePUAP",
       "grupa": "Urząd i ZUS",
       "typ": "http",
-      "url": "https://epuap.gov.pl/",
+      "url": "https://epuap.gov.pl/wps/portal",
       "zalezy_od": [
         "wk"
       ],
@@ -246,10 +301,10 @@
     },
     {
       "id": "zus",
-      "nazwa": "ZUS",
+      "nazwa": "eZUS",
       "grupa": "Urząd i ZUS",
       "typ": "http",
-      "url": "https://www.zus.pl/",
+      "url": "https://www.zus.pl/ezus/logowanie?jezyk=pl",
       "zalezy_od": [
         "wk"
       ],

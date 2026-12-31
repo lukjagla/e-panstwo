@@ -22,12 +22,12 @@ export async function przejdz(b: Browser, sciezka: Cfg['sciezki'][number], ms = 
 				} else await s.locator('button, a, [role=button]').filter({ hasText: k.kliknij }).filter({ visible: true }).first().click()
 				await s.getByText(k.czekaj).filter({ visible: true }).first().waitFor()
 				if (k.host && new URL(s.url()).hostname !== k.host) throw new Error('zły adres')
-				wynik[k.usluga] = ['ok', `Robot doszedł do miejsca: ${k.czekaj}`]
+				wynik[k.usluga] = ['ok', `Droga logowania działa. Doszliśmy do ekranu „${k.czekaj}”.`]
 				poprzednia = k.usluga
 			} catch {
 				const url = s.url()
-				if (k.otworz || !k.host || url.startsWith('chrome-error:') || new URL(url).hostname === k.host) wynik[k.usluga] = ['awaria', `Strona nie pokazuje: ${k.czekaj}`]
-				else wynik[poprzednia ?? k.usluga] = ['awaria', `Nie da się przejść dalej do ${k.host}`]
+				if (k.otworz || !k.host || url.startsWith('chrome-error:') || new URL(url).hostname === k.host) wynik[k.usluga] = ['awaria', `Nie pojawia się ekran „${k.czekaj}”.`]
+				else wynik[poprzednia ?? k.usluga] = ['awaria', `Przycisk logowania nie prowadzi do ${k.host}.`]
 				return wynik	// za błędem idzie jeden winny, dalszych kroków nie oceniamy
 			}
 		}
@@ -37,13 +37,41 @@ export async function przejdz(b: Browser, sciezka: Cfg['sciezki'][number], ms = 
 	return wynik
 }
 
-/** Nieudaną ścieżkę powtarza raz. Gdy ścieżki się różnią, liczy się gorszy wynik. */
+/** Skąd naprawdę wychodzi ruch przeglądarki. null: przeglądarka nie ma łącza i jej wyniki nic nie znaczą. */
+async function wezelPrzegladarki(b: Browser): Promise<string | null> {
+	const s = await b.newPage()
+	try {
+		await s.goto('https://www.cloudflare.com/cdn-cgi/trace', { timeout: 10000 })
+		return /colo=(\w+)/.exec((await s.textContent('body')) ?? '')?.[1] ?? '?'
+	} catch { return null } finally { await s.close().catch(() => {}) }
+}
+
+/** Trzy ścieżki naraz, nieudaną powtarza raz. Gdy ścieżki się różnią, liczy się gorszy wynik. */
 export async function przejdzWszystkie(b: Browser, sciezki: Cfg['sciezki'], ms?: number) {
 	const waga: Record<string, number> = { brak: 0, ok: 1, awaria: 2 }, razem: Wyniki = {}
-	for (const sc of sciezki) {
-		let w = await przejdz(b, sc, ms)
-		if (Object.values(w).some(([s]) => s === 'awaria')) w = await przejdz(b, sc, ms)
-		for (const [id, x] of Object.entries(w)) if (!razem[id] || waga[x[0]] > waga[razem[id][0]]) razem[id] = x
-	}
+	const kolejka = [...sciezki]
+	await Promise.all([0, 1, 2].map(async () => {
+		for (let sc; (sc = kolejka.shift());) {
+			let w = await przejdz(b, sc, ms)
+			if (Object.values(w).some(([s]) => s === 'awaria')) w = await przejdz(b, sc, ms)
+			for (const [id, x] of Object.entries(w)) if (!razem[id] || waga[x[0]] > waga[razem[id][0]]) razem[id] = x
+		}
+	}))
 	return razem
+}
+
+export async function przebieg(b: Browser, sciezki: Cfg['sciezki']) {
+	const wezel = await wezelPrzegladarki(b)
+	return { wezel, wyniki: wezel ? await przejdzWszystkie(b, sciezki) : {} }
+}
+
+/** Ile utknięć z rzędu -> stan. Jedno pomijamy, dwa to podejrzenie, trzy to awaria. */
+export function ocenRobota(wyniki: Wyniki, zle: Record<string, number>) {
+	const po: Record<string, number> = {}, zapisz: Wyniki = {}
+	for (const [id, [s, opis]] of Object.entries(wyniki)) {
+		if (s !== 'awaria') { zapisz[id] = [s, opis]; continue }
+		po[id] = (zle[id] ?? 0) + 1
+		if (po[id] >= 2) zapisz[id] = [po[id] >= 3 ? 'awaria' : 'wolno', opis]
+	}
+	return { po, zapisz }
 }
