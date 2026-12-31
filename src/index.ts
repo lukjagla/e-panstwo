@@ -1,6 +1,6 @@
 import { CFG, type Env } from './typy'
 import { meta, przygotujBaze, ustawMeta } from './baza'
-import { ADRES_POMIARU, runda, seria } from './pomiar'
+import { ADRES_POMIARU, ADRES_PROBY, runda, seria, sprawdzKandydatow } from './pomiar'
 import { ocenRobota, przebieg } from './robot'
 import { zapisy } from './zapisy'
 import { strony } from './strony'
@@ -57,8 +57,9 @@ async function zglos(req: Request, env: Env) {
 
 export default {
 	async fetch(req, env) {
-		// Te dwa adresy nie istnieją w internecie, więc trafi tu tylko wywołanie przez SELF.
+		// Te trzy adresy nie istnieją w internecie, więc trafi tu tylko wywołanie przez SELF.
 		if (req.url === ADRES_POMIARU) return json(JSON.stringify(await seria()))
+		if (req.url === ADRES_PROBY) return json(JSON.stringify(await sprawdzKandydatow(await req.json())))
 		if (req.url === ADRES_ROBOTA) return json(JSON.stringify(await przebiegRobota(env)))
 		const { pathname } = new URL(req.url)
 		if (pathname === '/api/stan' && req.method === 'GET') {

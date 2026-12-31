@@ -176,6 +176,36 @@ async function zDwochMiejsc(env: Env) {
 	return { zPolski: true, wezly: tu ? [polska.wezel, tu] : [polska.wezel], wyniki, proby, tytuly: polska.tytuly ?? {} }
 }
 
+export const ADRES_PROBY = 'https://pomiar.wewnetrzny/api/_proba'
+
+/** Jednorazowe sprawdzenie kandydatów na nowe usługi. Listę wpisuje się ręcznie do meta 'proba'. */
+export async function sprawdzKandydatow(lista: { id: string; url: string; metoda?: string }[]) {
+	const w = await wezel()
+	const wyniki = await grupami(lista.slice(0, 40), 4, async ({ id, url, metoda }) => {
+		const t0 = Date.now()
+		try {
+			const r = await fetch(url, { method: metoda ?? 'GET', redirect: 'follow', signal: AbortSignal.timeout(8000), headers: { 'User-Agent': 'monitor-e-uslug/1.0', Accept: '*/*' }, cf: { cacheTtl: 0 } })
+			const tresc = await r.text(), ms = Date.now() - t0
+			let skrot = tresc.replace(/\s+/g, ' ').slice(0, 260)
+			try { const j = JSON.parse(tresc); if (j?.components) skrot = `${j.status?.indicator}: ${j.components.map((c: any) => `${c.name}=${c.status}`).join('; ')}`.slice(0, 1800) } catch {}
+			return [id, r.status, ms, r.url === url ? '' : r.url.slice(0, 160), /<title[^>]*>([^<]{1,120})/i.exec(tresc)?.[1].trim() ?? '', skrot]
+		} catch (e) {
+			let tcp = 'TCP nie'
+			try { await polacz(url); tcp = 'TCP tak' } catch {}
+			return [id, 0, Date.now() - t0, '', tcp, (e as Error).message]
+		}
+	})
+	return { wezel: w, wyniki }
+}
+
+async function proba(env: Env) {
+	const lista = await meta(env, 'proba')
+	if (!lista) return
+	await env.DB.prepare("DELETE FROM meta WHERE k='proba'").run()
+	const r = await env.SELF.fetch(ADRES_PROBY, { method: 'POST', body: lista })
+	await ustawMeta(env, 'proba_wynik', await r.text()).run()
+}
+
 export async function runda(env: Env) {
 	await przygotujBaze(env)
 	const t = teraz()
@@ -219,6 +249,7 @@ export async function runda(env: Env) {
 	await env.DB.batch(zapisy)
 	await zapiszMigawke(env, t, true, komunikaty)
 	await powiadom(env, stany, t)
+	await proba(env)
 }
 
 /** Gotowy JSON dla strony: raz na minutę, żeby wejście na stronę czytało jeden wiersz bazy. */
