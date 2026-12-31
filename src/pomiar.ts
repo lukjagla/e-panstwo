@@ -2,7 +2,8 @@ import { connect } from 'cloudflare:sockets'
 import { CFG, type Env, type Stan, type Usluga, type Wiersz } from './typy'
 import { meta, przygotujBaze, ustawMeta } from './baza'
 
-export type Wynik = [stan: Stan, ms: number, opis: string]
+/** cisza: serwer w ogóle nie odpowiedział. To słabszy dowód niż błąd zwrócony przez serwer. */
+export type Wynik = [stan: Stan, ms: number, opis: string, cisza?: boolean]
 const POL_H = 1800, KUBELKI = 48
 const WAGA: Record<Stan, number> = { brak: 0, ok: 1, wolno: 2, przerwa: 3, awaria: 4 }
 const Z_WAGI = [null, 'ok', 'wolno', 'przerwa', 'awaria']
@@ -53,9 +54,15 @@ async function polacz(url: string) {
 	}
 }
 
+/** Po ciszy próbuje jeszcze raz, bo z sieci Cloudflare pojedyncze połączenia bywają gubione. */
 export async function zmierz(u: Usluga): Promise<Wynik> {
+	const w = await zmierzRaz(u)
+	return w[3] ? zmierzRaz(u) : w
+}
+
+async function zmierzRaz(u: Usluga): Promise<Wynik> {
 	const t0 = Date.now()
-	let stan: Stan, opis: string
+	let stan: Stan, opis: string, cisza = false
 	try {
 		if (u.typ === 'tls') {
 			const droga = await dosiegnij(u.url)
@@ -77,32 +84,35 @@ export async function zmierz(u: Usluga): Promise<Wynik> {
 			} else [stan, opis] = ocenStrone(u, kod, tresc)
 		}
 	} catch (e) {
+		cisza = u.typ !== 'latarnia' && !(e instanceof SyntaxError)
 		;[stan, opis] = [u.typ === 'latarnia' ? 'brak' : 'awaria', `Brak odpowiedzi: ${(e as Error).message}`.slice(0, 200)]
 	}
 	const ms = Date.now() - t0
-	return [stan === 'ok' && ms > CFG.wolno_ms ? 'wolno' : stan, ms, opis]
+	return [stan === 'ok' && ms > CFG.wolno_ms ? 'wolno' : stan, ms, opis, cisza]
 }
 
-const robotSwiezy = (w: Wiersz | undefined, t: number) => !!w?.r_stan && w.r_stan !== 'brak' && t - w.r_t! <= (w.r_stan === 'awaria' ? CFG.robot_awaria_wazna_s : CFG.robot_wazny_s)
+const robotSwiezy = (w: Wiersz | undefined, t: number) => !!w?.r_stan && w.r_stan !== 'brak' && t - w.r_t! <= (w.r_stan !== 'ok' ? CFG.robot_awaria_wazna_s : CFG.robot_wazny_s)
 
 /** Łączy pomiar z robotem i poprzednim stanem. Awaria wymaga kilku prób z rzędu. */
-export function ustal(u: Usluga, [stan, ms, opis]: Wynik, w: Wiersz | undefined, t: number) {
+export function ustal(u: Usluga, [stan, ms, opis, cisza]: Wynik, w: Wiersz | undefined, t: number) {
 	// bylo_ok to dwa bity: 1 – udał się kiedyś zwykły pomiar, 2 – udał się kiedyś robot.
 	const byloOk = (w?.bylo_ok ?? 0) | (stan === 'ok' || stan === 'wolno' ? 1 : 0) | (w?.r_stan === 'ok' ? 2 : 0)
-	if (stan === 'awaria' && u.typ !== 'latarnia' && !(byloOk & 1)) {
-		// Usługa blokuje zwykłe zapytania z tej sieci. Zostaje robot, jeśli jego wpuszcza.
-		if (robotSwiezy(w, t) && byloOk & 2) return { stan: w!.r_stan!, ms: null, opis: `${w!.r_opis}. Sprawdza to tylko robot, rzadziej niż co minutę.`, porazki: 0, byloOk }
-		return { stan: 'brak' as Stan, ms: null, opis: `Z tej sieci jeszcze nigdy się nie udało, możliwa blokada. ${opis}`, porazki: 0, byloOk }
+	if (stan === 'awaria' && u.typ !== 'latarnia' && (!(byloOk & 1) || (cisza && u.zawodne))) {
+		// Usługa stale albo często gubi zapytania z tej sieci. Zostaje robot, jeśli jego wpuszcza.
+		if (robotSwiezy(w, t) && byloOk & 2 && !(u.zawodne && w!.r_stan !== 'ok')) return { stan: w!.r_stan!, ms: null, opis: `${w!.r_opis}. Sprawdza to tylko robot, rzadziej niż co minutę.`, porazki: 0, byloOk }
+		return { stan: 'brak' as Stan, ms: null, opis: `Monitor nie może się połączyć ze swojej sieci. To nie dowodzi awarii. ${opis}`, porazki: 0, byloOk }
 	}
 	// Wynik robota "działa" nie zasłania świeższej awarii ze zwykłego pomiaru, bo robot chodzi rzadko.
 	if (robotSwiezy(w, t)) {
 		if (w!.r_stan === 'awaria') [stan, opis] = ['awaria', w!.r_opis!]
+		else if (w!.r_stan === 'wolno') [stan, opis] = [stan === 'ok' ? 'wolno' : stan, `Robot utknął, sprawdza ponownie. ${w!.r_opis}`]
 		else if (stan === 'ok') opis = w!.r_opis!
 	}
 	let porazki = 0
 	if (stan === 'awaria' && u.typ !== 'latarnia') {
 		porazki = (w?.porazki ?? 0) + 1
-		if (porazki < CFG.proby_do_awarii && w?.stan !== 'awaria') [stan, opis] = ['wolno', `Jedna nieudana próba, sprawdzam ponownie. ${opis}`]
+		const ile = cisza ? CFG.proby_bez_odpowiedzi : CFG.proby_do_awarii
+		if (porazki < ile && w?.stan !== 'awaria') [stan, opis] = ['wolno', `Nieudana próba ${porazki} z ${ile}, sprawdzam dalej. ${opis}`]
 	}
 	return { stan, ms, opis, porazki, byloOk }
 }

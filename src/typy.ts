@@ -4,11 +4,11 @@ export type Stan = 'ok' | 'wolno' | 'awaria' | 'przerwa' | 'brak'
 export interface Usluga {
 	id: string; nazwa: string; grupa: string; typ: 'http' | 'api' | 'tls' | 'latarnia'; url: string
 	zalezy_od: string[]; rada: string; laczy?: string[]; x?: number; y?: number
-	tekst?: string; metoda?: string; pole?: string
+	tekst?: string; metoda?: string; zawodne?: boolean; pole?: string
 }
 export interface Krok { usluga: string; otworz?: string; kliknij?: string; host?: string; czekaj: string }
 export interface Cfg {
-	tytul: string; interwal_s: number; timeout_s: number; wolno_ms: number; proby_do_awarii: number
+	tytul: string; interwal_s: number; timeout_s: number; wolno_ms: number; proby_do_awarii: number; proby_bez_odpowiedzi: number
 	prog_zgloszen: number; kontrola_lacza: string[]; latarnia: string; robot_wazny_s: number; robot_awaria_wazna_s: number
 	sciezki: { nazwa: string; kroki: Krok[] }[]; uslugi: Usluga[]
 }

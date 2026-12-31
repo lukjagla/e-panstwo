@@ -8,9 +8,9 @@ const json = (tresc: string, status = 200, cache = 'no-store') =>
 
 async function robot(env: Env) {
 	await przygotujBaze(env)
-	// Zwykle co ROBOT_CO_MIN minut. Po znalezionej awarii co 10 minut, żeby szybko zauważyć naprawę.
-	const o = await env.DB.prepare("SELECT max(r_t) t, max(r_stan='awaria') zle FROM stan").first<{ t: number | null; zle: number | null }>()
-	const co = o?.zle ? Math.min(10, Number(env.ROBOT_CO_MIN)) : Number(env.ROBOT_CO_MIN)
+	// Zwykle co ROBOT_CO_MIN minut. Gdy utknie, co 5 minut: potwierdza awarię, a potem szybko zauważa naprawę.
+	const o = await env.DB.prepare("SELECT max(r_t) t, max(r_stan IN ('awaria','wolno')) zle FROM stan").first<{ t: number | null; zle: number | null }>()
+	const co = o?.zle ? Math.min(5, Number(env.ROBOT_CO_MIN)) : Number(env.ROBOT_CO_MIN)
 	if (o?.t && Date.now() / 1000 - o.t < co * 60 - 90) return
 	if (!(await laczeDziala())) return
 	const { launch } = await import('@cloudflare/playwright')	// dopiero tu, żeby nie obciążać pomiarów
@@ -19,8 +19,9 @@ async function robot(env: Env) {
 	try { w = await przejdzWszystkie(b, CFG.sciezki) } finally { await b.close() }
 	if (!(await laczeDziala())) return
 	const t = Math.floor(Date.now() / 1000)
+	// Pierwsze utknięcie to 'wolno', dopiero drugie z rzędu to 'awaria'.
 	await env.DB.batch(Object.entries(w).map(([id, [s, opis]]) =>
-		env.DB.prepare('INSERT INTO stan(id,r_stan,r_opis,r_t) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET r_stan=excluded.r_stan, r_opis=excluded.r_opis, r_t=excluded.r_t').bind(id, s, opis, t)))
+		env.DB.prepare('INSERT INTO stan(id,r_stan,r_opis,r_t) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET r_stan=CASE WHEN excluded.r_stan='wolno' AND r_stan IN ('wolno','awaria') THEN 'awaria' ELSE excluded.r_stan END, r_opis=excluded.r_opis, r_t=excluded.r_t').bind(id, s === 'awaria' ? 'wolno' : s, opis, t)))
 	console.log('Robot', JSON.stringify(w))
 }
 

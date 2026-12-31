@@ -20,8 +20,8 @@ Z GitHuba: Cloudflare → Workers → Create → Import a repository, polecenie 
 
 ## Zasady pomiaru
 
-- Awaria po 2 nieudanych próbach z rzędu. Gdy zawodzi łącze Workera, nic nie zapisujemy.
-- Usługa, której z sieci Cloudflare nigdy nie udało się otworzyć, ma stan „Brak danych”, a nie awarię.
+- Awaria po 2 błędach z rzędu zwróconych przez serwer albo po 5 minutach ciszy. `zawodne: true` oznacza, że cisza nigdy nie jest awarią (ePUAP gubi połączenia z Cloudflare). Gdy zawodzi łącze Workera, nic nie zapisujemy.
+- Usługa, której z sieci Cloudflare nigdy nie udało się otworzyć, ma stan „Brak danych”, a nie awarię. Robot ogłasza awarię dopiero po dwóch utknięciach z rzędu.
 - Robot nie wpisuje haseł. Adresów osób zgłaszających nie zapisujemy, tylko skrót kasowany po godzinie.
 
 ## Praca lokalna

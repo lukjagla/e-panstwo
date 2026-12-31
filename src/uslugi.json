@@ -1,9 +1,10 @@
 {
   "tytul": "e-Państwo na żywo",
   "interwal_s": 60,
-  "timeout_s": 10,
+  "timeout_s": 6,
   "wolno_ms": 3000,
   "proby_do_awarii": 2,
+  "proby_bez_odpowiedzi": 5,
   "prog_zgloszen": 5,
   "kontrola_lacza": [
     "https://www.google.com/generate_204",
@@ -238,7 +239,8 @@
       ],
       "rada": "Sprawdź, czy pismo można wysłać przez e-Doręczenia.",
       "x": 58,
-      "y": 79
+      "y": 79,
+      "zawodne": true
     },
     {
       "id": "edor",
