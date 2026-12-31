@@ -393,7 +393,8 @@
       "url": "https://ec.europa.eu/taxation_customs/vies/rest-api/check-status",
       "zalezy_od": [],
       "rada": "Zachowaj dowód próby sprawdzenia i ponów ją, gdy system wróci.",
-      "pole": "vow.available"
+      "pole": "vow.available",
+      "wolno_ms": 5000
     },
     {
       "id": "nbp",

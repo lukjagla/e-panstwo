@@ -5,6 +5,7 @@ export interface Usluga {
 	id: string; nazwa: string; grupa: string; typ: 'http' | 'api' | 'tls' | 'latarnia'; url: string
 	zalezy_od: string[]; rada: string; laczy?: string[]; x?: number; y?: number
 	tekst?: string; metoda?: string; /** Ścieżka do wartości, która musi być w odpowiedzi API. */ pole?: string
+	/** Własny próg "wolno", gdy usługa z natury odpowiada wolniej. */ wolno_ms?: number
 }
 export interface Krok { usluga: string; otworz?: string; kliknij?: string; host?: string; czekaj: string }
 export interface Cfg {

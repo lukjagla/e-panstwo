@@ -96,7 +96,7 @@ async function zmierzRaz(u: Usluga): Promise<Wynik> {
 		;[stan, opis] = [u.typ === 'latarnia' ? 'brak' : 'awaria', `Brak odpowiedzi: ${(e as Error).message}`.slice(0, 200)]
 	}
 	const ms = Date.now() - t0
-	return [stan === 'ok' && ms > CFG.wolno_ms ? 'wolno' : stan, ms, opis, cisza]
+	return [stan === 'ok' && ms > (u.wolno_ms ?? CFG.wolno_ms) ? 'wolno' : stan, ms, opis, cisza]
 }
 
 const robotSwiezy = (w: Wiersz | undefined, t: number) => !!w?.r_stan && w.r_stan !== 'brak' && t - w.r_t! <= (w.r_stan !== 'ok' ? CFG.robot_awaria_wazna_s : CFG.robot_wazny_s)
