@@ -27,11 +27,12 @@ async function robot(env: Env) {
 	if (!r.ok) throw new Error(`Robot: HTTP ${r.status}`)
 	const { wezel, wyniki } = await r.json<Awaited<ReturnType<typeof przebieg>>>()
 	if (!wezel) return
-	const { po, zapisz } = ocenRobota(wyniki, zle)
+	const znane: string[] = [...new Set([...JSON.parse((await meta(env, 'robot_znane')) ?? '[]'), ...Object.keys(wyniki).filter((id) => wyniki[id][0] === 'ok')])]
+	const { po, zapisz } = ocenRobota(wyniki, zle, znane)
 	await env.DB.batch([
 		...Object.entries(zapisz).map(([id, [s, opis]]) =>
 			env.DB.prepare('INSERT INTO stan(id,r_stan,r_opis,r_t) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET r_stan=excluded.r_stan, r_opis=excluded.r_opis, r_t=excluded.r_t').bind(id, s, opis, t)),
-		ustawMeta(env, 'robot_t', String(t)), ustawMeta(env, 'robot_zle', JSON.stringify(po)),
+		ustawMeta(env, 'robot_t', String(t)), ustawMeta(env, 'robot_znane', JSON.stringify(znane)), ustawMeta(env, 'robot_zle', JSON.stringify(po)),
 		ustawMeta(env, 'robot_log', `${new Date(t * 1000).toISOString()} ${wezel} ${Math.floor(Date.now() / 1000) - t}s ${JSON.stringify(wyniki)}`),
 	])
 }

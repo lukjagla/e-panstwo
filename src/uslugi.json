@@ -135,7 +135,8 @@
       "y": 36,
       "laczy": [
         "wk"
-      ]
+      ],
+      "tekst": "Profil zaufany"
     },
     {
       "id": "mob",
@@ -149,7 +150,8 @@
       "y": 68,
       "laczy": [
         "wk"
-      ]
+      ],
+      "tekst": "mObywatel"
     },
     {
       "id": "wk",
@@ -160,7 +162,8 @@
       "zalezy_od": [],
       "rada": "Użyj logowania, które omija login.gov.pl, np. loginu i hasła do eZUS albo certyfikatu KSeF.",
       "x": 33,
-      "y": 52
+      "y": 52,
+      "tekst": "Login.gov.pl"
     },
     {
       "id": "ksef",
@@ -203,7 +206,8 @@
       "y": 10,
       "laczy": [
         "ksefapi"
-      ]
+      ],
+      "tekst": "Krajowy System e-Faktur"
     },
     {
       "id": "podatki",
@@ -216,7 +220,8 @@
       ],
       "rada": "Zapisz godzinę i zrzut ekranu, jeśli goni Cię termin.",
       "x": 58,
-      "y": 23
+      "y": 23,
+      "tekst": "Skarbowy"
     },
     {
       "id": "p1rec",
@@ -243,7 +248,8 @@
       "y": 37,
       "laczy": [
         "p1rec"
-      ]
+      ],
+      "tekst": "gabinet.gov.pl"
     },
     {
       "id": "ikp",
@@ -259,7 +265,8 @@
       "y": 51,
       "laczy": [
         "p1rec"
-      ]
+      ],
+      "tekst": "pacjent.gov.pl"
     },
     {
       "id": "ewus",
@@ -284,7 +291,8 @@
       ],
       "rada": "Sprawdź, czy pismo można wysłać przez e-Doręczenia.",
       "x": 58,
-      "y": 79
+      "y": 79,
+      "tekst": "ePUAP"
     },
     {
       "id": "edor",
@@ -297,7 +305,8 @@
       ],
       "rada": "Spróbuj wejść do skrzynki przez mObywatel.gov.pl.",
       "x": 62,
-      "y": 65
+      "y": 65,
+      "tekst": "e-Doręczenia"
     },
     {
       "id": "zus",
@@ -310,7 +319,8 @@
       ],
       "rada": "Zaloguj się loginem i hasłem do eZUS zamiast przez login.gov.pl.",
       "x": 50,
-      "y": 92
+      "y": 92,
+      "tekst": "eZUS"
     }
   ],
   "robot_wazny_s": 5400,

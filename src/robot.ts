@@ -20,12 +20,14 @@ export async function przejdz(b: Browser, sciezka: Cfg['sciezki'][number], ms = 
 						return wynik
 					}
 				} else await s.locator('button, a, [role=button]').filter({ hasText: k.kliknij }).filter({ visible: true }).first().click()
+				// Najpierw adres: strony przejściowe potrafią pokazać ten sam tekst.
+				if (k.host) await s.waitForURL((u) => u.hostname === k.host, { waitUntil: 'commit' })
 				await s.getByText(k.czekaj).filter({ visible: true }).first().waitFor()
-				if (k.host && new URL(s.url()).hostname !== k.host) throw new Error('zły adres')
 				wynik[k.usluga] = ['ok', `Droga logowania działa. Doszliśmy do ekranu „${k.czekaj}”.`]
 				poprzednia = k.usluga
 			} catch {
 				const url = s.url()
+				console.log('Robot utknął', k.usluga, new URL(url).hostname, await s.title().catch(() => ''))
 				if (k.otworz || !k.host || url.startsWith('chrome-error:') || new URL(url).hostname === k.host) wynik[k.usluga] = ['awaria', `Nie pojawia się ekran „${k.czekaj}”.`]
 				else wynik[poprzednia ?? k.usluga] = ['awaria', `Przycisk logowania nie prowadzi do ${k.host}.`]
 				return wynik	// za błędem idzie jeden winny, dalszych kroków nie oceniamy
@@ -65,10 +67,12 @@ export async function przebieg(b: Browser, sciezki: Cfg['sciezki']) {
 	return { wezel, wyniki: wezel ? await przejdzWszystkie(b, sciezki) : {} }
 }
 
-/** Ile utknięć z rzędu -> stan. Jedno pomijamy, dwa to podejrzenie, trzy to awaria. */
-export function ocenRobota(wyniki: Wyniki, zle: Record<string, number>) {
+/** Ile utknięć z rzędu -> stan. Jedno pomijamy, dwa to podejrzenie, trzy to awaria.
+ * Droga, która jeszcze nigdy się nie udała, świadczy o błędzie w ustawieniach, nie o awarii. */
+export function ocenRobota(wyniki: Wyniki, zle: Record<string, number>, znane: string[]) {
 	const po: Record<string, number> = {}, zapisz: Wyniki = {}
 	for (const [id, [s, opis]] of Object.entries(wyniki)) {
+		if (s === 'awaria' && !znane.includes(id)) continue
 		if (s !== 'awaria') { zapisz[id] = [s, opis]; continue }
 		po[id] = (zle[id] ?? 0) + 1
 		if (po[id] >= 2) zapisz[id] = [po[id] >= 3 ? 'awaria' : 'wolno', opis]

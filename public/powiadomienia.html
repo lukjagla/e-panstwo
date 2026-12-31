@@ -3,9 +3,11 @@
 <meta name="description" content="Mail, gdy padnie KSeF, P1, login.gov.pl, eWUŚ albo ZUS. Bezpłatnie, bez konta.">
 <title>Powiadomienia o awariach</title>
 <style>
+@font-face{font-family:Geist;src:url(/fonts/geist-latin-ext-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0100-02AF,U+1E00-1EFF}
+@font-face{font-family:Geist;src:url(/fonts/geist-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0-FF,U+131,U+152-153,U+2000-206F,U+20AC,U+2212}
 :root{--tlo:#08111f;--panel:#0f1b2e;--rant:#2b405f;--tekst:#e8eff9;--szary:#a3b4cc;--ok:#2fd6b5;--zle:#ff8c95}
-*{box-sizing:border-box}body{margin:0;background:var(--tlo);color:var(--tekst);font:16px/1.55 Inter,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
-main{max-width:680px;margin:0 auto;padding:28px 18px 60px}a{color:#8fd9ff}h1{font-size:30px;line-height:1.2;margin:18px 0 10px;text-wrap:balance}h2{font-size:18px;margin:34px 0 8px}p{margin:0 0 12px}
+*{box-sizing:border-box}body{margin:0;background:var(--tlo);color:var(--tekst);font:16px/1.55 Geist,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+main{max-width:680px;margin:0 auto;padding:28px 18px 60px}a{color:#8fd9ff}h1{font-size:34px;letter-spacing:-.02em;font-weight:600;line-height:1.2;margin:18px 0 10px;text-wrap:balance}h2{font-size:18px;margin:34px 0 8px}p{margin:0 0 12px}
 [hidden]{display:none!important}:focus-visible{outline:2px solid #fff;outline-offset:2px}
 form{margin-top:22px}label{cursor:pointer}.pole{display:block;font-weight:600;margin-bottom:6px}
 input[type=email]{width:100%;font:inherit;color:inherit;background:var(--panel);border:1px solid #4a658e;border-radius:8px;padding:11px 13px}
