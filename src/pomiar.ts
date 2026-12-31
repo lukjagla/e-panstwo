@@ -57,7 +57,7 @@ async function polacz(url: string) {
 /** Po ciszy próbuje jeszcze raz, bo z sieci Cloudflare pojedyncze połączenia bywają gubione. */
 export async function zmierz(u: Usluga): Promise<Wynik> {
 	const w = await zmierzRaz(u)
-	return w[3] ? zmierzRaz(u) : w
+	return w[3] && u.typ !== 'tls' ? zmierzRaz(u) : w
 }
 
 async function zmierzRaz(u: Usluga): Promise<Wynik> {
@@ -66,6 +66,7 @@ async function zmierzRaz(u: Usluga): Promise<Wynik> {
 	try {
 		if (u.typ === 'tls') {
 			const droga = await dosiegnij(u.url)
+			cisza = !droga
 			// Ta droga bywa zawodna z sieci Cloudflare, więc jej brak nie dowodzi awarii.
 			;[stan, opis] = droga
 				? ['ok', `Serwer przyjmuje połączenia (${droga}). Bez certyfikatu nie widać, czy operacje przechodzą.`]
@@ -126,9 +127,44 @@ async function grupami<T, R>(lista: T[], ile: number, f: (x: T) => Promise<R>) {
 	return wynik
 }
 
-export async function laczeDziala() {
-	for (const url of CFG.kontrola_lacza) try { if ((await pobierz(url)).kod < 500) return true } catch {}
-	return false
+/** Zwraca kod węzła Cloudflare, z którego wychodzi pomiar (np. WAW), albo null bez łącza. */
+export async function wezel(): Promise<string | null> {
+	for (const url of CFG.kontrola_lacza) try {
+		const { kod, tresc } = await pobierz(url)
+		if (kod < 500) return /^colo=(\w+)/m.exec(tresc)?.[1] ?? '?'
+	} catch {}
+	return null
+}
+export const laczeDziala = async () => (await wezel()) !== null
+
+export interface Seria { wezel: string | null; wyniki: Wynik[] }
+export const ADRES_POMIARU = 'https://pomiar.wewnetrzny/api/_pomiar'
+
+/** Pełna seria pomiarów z miejsca, w którym działa ten kod. */
+export async function seria(): Promise<Seria> {
+	const w = await wezel()
+	return { wezel: w, wyniki: w ? await grupami(CFG.uslugi, 5, zmierz) : [] }
+}
+
+/** Mierzy Warszawa. Czego nie dosięgnie, sprawdza jeszcze węzeł harmonogramu. Wystarczy, że uda się jednemu. */
+async function zDwochMiejsc(env: Env) {
+	const [polska, tu] = await Promise.all([
+		env.SELF.fetch(ADRES_POMIARU).then((r) => (r.ok ? r.json<Seria>() : null)).catch((e) => (console.error('Punkt w Polsce', (e as Error).message), null)),
+		wezel(),
+	])
+	if (!polska?.wezel) return tu ? { wezly: [tu], wyniki: await grupami(CFG.uslugi, 5, zmierz), proby: [] } : null
+	const wyniki = [...polska.wyniki], proby = wyniki.map((w, i) => [polska.wezel!, CFG.uslugi[i].id, !!w[3]] as const)
+	const zle = wyniki.flatMap((w, i) => (w[0] === 'awaria' || w[3] ? [i] : []))
+	if (tu) {
+		const drugie = await grupami(zle, 5, (i) => zmierz(CFG.uslugi[i]))
+		zle.forEach((i, j) => {
+			const d = drugie[j]
+			proby.push([tu, CFG.uslugi[i].id, !!d[3]])
+			// Błąd zwrócony przez serwer mówi więcej niż cisza.
+			if (d[0] === 'ok' || d[0] === 'wolno' || (wyniki[i][3] && !d[3])) wyniki[i] = d
+		})
+	}
+	return { wezly: tu ? [polska.wezel, tu] : [polska.wezel], wyniki, proby }
 }
 
 async function powiadom(env: Env, zmiany: { usluga: string; z: Stan; na: Stan; opis: string }[]) {
@@ -142,13 +178,15 @@ async function powiadom(env: Env, zmiany: { usluga: string; z: Stan; na: Stan; o
 export async function runda(env: Env) {
 	await przygotujBaze(env)
 	const t = teraz()
-	if (!(await laczeDziala())) {
+	const pomiar = await zDwochMiejsc(env)
+	if (!pomiar) {
 		await zapiszMigawke(env, t, false, [])
 		return
 	}
-	const [wyniki, stare, komunikaty] = await Promise.all([
-		grupami(CFG.uslugi, 5, zmierz),
+	const { wyniki, wezly, proby } = pomiar
+	const [stare, licznik, komunikaty] = await Promise.all([
 		env.DB.prepare('SELECT * FROM stan').all<Wiersz>(),
+		meta(env, 'proby'),
 		pobierz(`${CFG.latarnia}/messages`).then((r) => (r.kod === 200 ? ((JSON.parse(r.tresc) ?? []) as unknown[]).slice(-10) : null)).catch(() => null),
 	])
 	const wg = new Map(stare.results.map((w) => [w.id, w]))
@@ -171,6 +209,10 @@ export async function runda(env: Env) {
 	})
 	if (t % 86400 < 60) for (const [tab, kol, prog] of [['kubelek', 'k', Math.floor(t / POL_H) - 90 * KUBELKI], ['zdarzenie', 't', t - 90 * 86400], ['zgloszenia', 'kw', Math.floor(t / 900) - 700]] as const)
 		zapisy.push(env.DB.prepare(`DELETE FROM ${tab} WHERE ${kol}<?`).bind(prog))
+	// Ile razy który węzeł nie dostał odpowiedzi: {"WAW":{"epuap":[próby, cisze]}}
+	const ile: Record<string, Record<string, [number, number]>> = JSON.parse(licznik ?? '{}')
+	for (const [w, id, cisza] of proby) { const x = ((ile[w] ??= {})[id] ??= [0, 0]); x[0]++; if (cisza) x[1]++ }
+	zapisy.push(ustawMeta(env, 'proby', JSON.stringify(ile)), ustawMeta(env, 'wezly', wezly.join(' ')))
 	zapisy.push(env.DB.prepare('DELETE FROM zglosil WHERE t<?').bind(t - 3600))
 	await env.DB.batch(zapisy)
 	await zapiszMigawke(env, t, true, komunikaty)

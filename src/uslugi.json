@@ -7,8 +7,8 @@
   "proby_bez_odpowiedzi": 5,
   "prog_zgloszen": 5,
   "kontrola_lacza": [
-    "https://www.google.com/generate_204",
-    "https://www.cloudflare.com/cdn-cgi/trace"
+    "https://www.cloudflare.com/cdn-cgi/trace",
+    "https://www.google.com/generate_204"
   ],
   "latarnia": "https://api-latarnia.ksef.mf.gov.pl",
   "sciezki": [

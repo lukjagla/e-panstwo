@@ -18,6 +18,7 @@ export interface Env {
 	DB: D1Database
 	PRZEGLADARKA: Fetcher
 	LIMIT_ZGLOSZEN: RateLimit
+	SELF: Fetcher
 	ROBOT_CO_MIN: string
 	WEBHOOK_URL?: string
 }
