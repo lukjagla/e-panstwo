@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Czy działa KSeF, P1, mObywatel, login.gov.pl, ePUAP i ZUS? Niezależny monitoring na żywo.">
+<meta name="description" content="Czy działa KSeF, P1, mObywatel, login.gov.pl, ePUAP, ZUS, KRS, CEPiK i biała lista VAT? Niezależny monitoring na żywo.">
 <title>e-Państwo na żywo</title>
 <link rel="preload" href="/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="theme-color" content="#08111f">
@@ -15,14 +15,14 @@ button{font:inherit;color:inherit;cursor:pointer}
 [hidden]{display:none!important}
 h2{font-size:15px;font-weight:600;margin:0 0 12px}
 p{margin:0 0 8px}
-#app{display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) 360px;gap:14px;padding:14px 18px 18px;min-height:100vh;max-width:2100px;margin:0 auto}
+#app{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 360px;gap:14px;padding:14px 18px 18px;min-height:100vh;max-width:2100px;margin:0 auto}
 header{grid-column:1/-1;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 header strong{font-size:18px;font-weight:650}
 #licz{padding:4px 11px;border-radius:99px;background:#2fd6b51f;color:var(--ok);font-weight:600}
 #licz.zle{background:#ff5a6726;color:#ff8c95}
 #uwaga{padding:4px 11px;border-radius:99px;background:var(--wolno);color:#1c1300}
 #zapisz{margin-left:auto;background:var(--ok);color:#04231d;font-weight:600;text-decoration:none;border-radius:8px;padding:7px 14px}#zapisz:hover{background:#5fe6cb}
-#mapa{position:relative;min-height:580px;border-radius:20px;overflow:hidden;background:radial-gradient(circle at 33% 52%,#152b50 0,#0c192d 40%,#091322 72%)}
+#mapa{position:relative;min-height:640px;border-radius:20px;overflow:hidden;background:radial-gradient(circle at 33% 52%,#152b50 0,#0c192d 40%,#091322 72%)}
 #mapa svg{position:absolute;inset:0;width:100%;height:100%}
 #glowa{position:absolute;z-index:2;left:26px;top:22px;max-width:35%;pointer-events:none}#napis{font-size:32px;line-height:1.12;letter-spacing:-.02em;font-weight:600;margin:0 0 8px;text-wrap:balance}#podpis{color:var(--szary);margin:0}
 #legenda{position:absolute;left:26px;bottom:20px;display:flex;flex-direction:column;gap:4px;color:var(--szary);font-size:13px}
@@ -42,7 +42,7 @@ header strong{font-size:18px;font-weight:650}
 .w.zagrozona small,.w.zglaszana small,.w.wolno small,.w.przerwa small{color:var(--wolno)}
 .w.wezel{padding:15px 22px 15px 18px;border-radius:18px;background:#14284a}.w.wezel b{font-size:20px;letter-spacing:-.01em}.w.wezel::before{width:14px;height:14px}.gr{display:none}
 @media(prefers-reduced-motion:no-preference){.w.awaria::before{animation:puls 1.6s ease-out infinite}@keyframes puls{from{box-shadow:0 0 0 0 #ff5a6799}to{box-shadow:0 0 0 14px #ff5a6700}}}
-aside{grid-row:2/4;grid-column:2;display:flex;flex-direction:column;gap:12px;min-width:0}
+aside{grid-row:2/5;grid-column:2;display:flex;flex-direction:column;gap:12px;min-width:0}
 .panel{background:var(--panel);border:1px solid var(--rant);border-radius:16px;padding:18px 20px}
 #szcz h2{font-size:21px;letter-spacing:-.01em;margin:0}#szcz .gora{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}#zamknij{background:none;border:0;color:var(--szary);padding:4px 0}#zamknij:hover{color:#fff}.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;width:100%;background:none;border:0;padding:7px 0;text-align:left}.top i{grid-column:1/-1;height:5px;border-radius:3px;background:var(--rant);overflow:hidden}.top i::before{content:"";display:block;height:100%;width:var(--s);background:var(--k);border-radius:3px}.top:hover span{text-decoration:underline}.top em{font-style:normal;color:var(--szary)}#szcz .st{color:var(--k);font-weight:600;margin-bottom:10px}
 #szcz .rada{border-left:3px solid var(--k);padding-left:10px}
@@ -52,6 +52,7 @@ aside{grid-row:2/4;grid-column:2;display:flex;flex-direction:column;gap:12px;min
 .os{display:flex;justify-content:space-between;color:var(--szary);font-size:12.5px;margin-bottom:10px}
 #zglos{background:#1c3253;border:1px solid #35527c;border-radius:8px;padding:7px 13px;margin-right:12px}#zglos:hover{background:#264270}#zglos:disabled{opacity:.6;cursor:default}
 ul{list-style:none;margin:0;padding:0}li{padding:5px 0;display:flex;gap:10px}li time{color:var(--szary);flex:none}
+#rejestry{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:8px}#rejestry .w{position:static;transform:none;min-width:0;white-space:normal}
 #os24{display:grid;grid-template-columns:1fr 1fr;gap:3px 26px}
 .rz{display:grid;grid-template-columns:196px 1fr 52px;gap:12px;align-items:center;background:none;border:0;padding:3px 6px;margin:0 -6px;border-radius:8px;text-align:left}
 .rz:hover,.rz[aria-pressed=true]{background:#1a2c48}.rz>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rz>span:last-child{text-align:right;color:var(--szary)}
@@ -62,12 +63,13 @@ footer{grid-column:1/-1;color:var(--szary);font-size:13px;max-width:110ch}
 @media(max-width:1000px){#app{padding:12px 14px 20px}header{gap:10px}#licz{display:none}#zapisz span{display:none}
 #mapa{min-height:0;padding:4px 0 6px;display:grid;gap:8px;grid-template-columns:1fr 1fr;background:none;overflow:visible;border-radius:0}#mapa svg,#legenda{display:none}#glowa{position:static;max-width:none;grid-column:1/-1;margin:10px 0 4px}#napis{font-size:34px}
 .gr{display:block;grid-column:1/-1;font-size:14px;font-weight:500;color:var(--szary);margin:12px 0 0}.w,.w.wezel{position:static;transform:none;padding:11px 12px;border-radius:14px;white-space:normal;min-width:0;background:var(--panel);align-items:flex-start}.w::before,.w.wezel::before{width:9px;height:9px;margin-top:6px}.w b,.w.wezel b{font-size:14.5px;letter-spacing:0;overflow-wrap:anywhere}.w.wezel{grid-column:1/-1}
-.rz{grid-template-columns:104px 1fr 46px;gap:8px;padding:5px 6px}.h{gap:1px}#szcz{scroll-margin-top:12px}}
+.rz{grid-template-columns:104px 1fr 46px;gap:8px;padding:5px 6px}.h{gap:1px}#szcz{scroll-margin-top:12px}#prej{background:none;border:0;padding:0}#prej h2{font-size:14px;font-weight:500;color:var(--szary);margin:0 0 8px}#rejestry{grid-template-columns:1fr 1fr}#prej{order:1}aside{order:2}#app>.panel:not(#prej){order:3}footer{order:4}}
 </style></head><body><div id="app">
 <header><strong id="tytul"></strong><span id="licz" hidden></span><span id="uwaga" hidden></span><a id="zapisz" href="/powiadomienia" hidden>Powiadom mnie<span> o awarii</span></a></header>
 <main id="mapa"><svg aria-hidden="true"></svg><div id="glowa"><h1 id="napis" aria-live="polite">Wczytuję stan usług</h1><p id="podpis"></p></div><div id="wezly" style="display:contents"></div>
 <div id="legenda"><span class="log"><i></i>Droga logowania</span><span class="ok"><i></i>Wymiana danych</span><span>Im szybszy punkt, tym szybsza odpowiedź</span></div></main>
 <aside><section class="panel" id="szcz"></section><section class="panel"><h2>Ostatnie zmiany</h2><ul id="zdarz"></ul></section><section class="panel"><h2>Komunikaty KSeF</h2><ul id="kom"></ul></section></aside>
+<section class="panel" id="prej"><h2>Rejestry i dane</h2><div id="rejestry"></div></section>
 <section class="panel"><h2>Ostatnie 24 godziny</h2><div id="os24"></div></section>
 <footer>„Działa” znaczy, że system wykonał sprawdzaną czynność, a „Serwer odpowiada”, że widzimy tylko serwer lub stronę. Nie logujemy się na konta, więc błędy po zalogowaniu widać tylko w zgłoszeniach. Mierzymy co minutę z Warszawy. To niezależny monitoring, nie strona rządowa.</footer>
 </div><script>
@@ -102,9 +104,11 @@ function rysuj(){
   const txt=!D.t?'Trwa pierwszy pomiar':zle.length?`${lista(zle.map(u=>u.nazwa))} nie działa.`+(zagr.length?` Logowanie może zawodzić w ${zagr.length} innych.`:''):D.uslugi.some(u=>widok(u)!=='ok')?'Część usług wymaga uwagi':'Wszystko działa';
   if($('#napis').textContent!==txt)$('#napis').textContent=txt;
   if(wybrana===null)wybrana=zle[0]?.id??'';
-  let gr='';$('#wezly').replaceChildren(...[...new Set(D.uslugi.map(u=>u.grupa))].flatMap(g=>D.uslugi.filter(u=>u.grupa===g)).flatMap(u=>{const w=widok(u),hub=D.uslugi.filter(x=>x.zalezy_od.includes(u.id)).length>2;
-    const b=el('button',{class:`w ${w}${hub?' wezel':''}`,'data-id':u.id,'aria-pressed':u.id===wybrana,style:`left:${u.x??50}%;top:${u.y??50}%`},el('span',{},el('b',{},u.nazwa),el('small',{},w==='ok'&&u.ms!=null?(napis(u)==='Działa'?`${u.ms} ms`:`${u.ms} ms, sam serwer`):napis(u))));
-    b.onclick=()=>{wybierz(u.id,'#wezly');if(innerWidth<=1000)$('#szcz').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};const nowa=u.grupa!==gr;gr=u.grupa;return nowa?[el('h2',{class:'gr'},gr),b]:[b]}));
+  let gr='';const wezel=u=>{const w=widok(u),hub=D.uslugi.filter(x=>x.zalezy_od.includes(u.id)).length>2;
+    const b=el('button',{class:`w ${w}${hub?' wezel':''}`,'data-id':u.id,'aria-pressed':u.id===wybrana,style:u.x==null?'':`left:${u.x}%;top:${u.y}%`},el('span',{},el('b',{},u.nazwa),el('small',{},w==='ok'&&u.ms!=null?(napis(u)==='Działa'?`${u.ms} ms`:`${u.ms} ms, sam serwer`):napis(u))));
+    b.onclick=()=>{wybierz(u.id,u.x==null?'#rejestry':'#wezly');if(innerWidth<=1000)$('#szcz').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};return b},grupy=[...new Set(D.uslugi.map(u=>u.grupa))].flatMap(g=>D.uslugi.filter(u=>u.grupa===g));
+  $('#wezly').replaceChildren(...grupy.filter(u=>u.x!=null).flatMap(u=>{const nowa=u.grupa!==gr;gr=u.grupa;return nowa?[el('h2',{class:'gr'},gr),wezel(u)]:[wezel(u)]}));
+  const rej=grupy.filter(u=>u.x==null);$('#prej').hidden=!rej.length;$('#rejestry').replaceChildren(...rej.map(wezel));
   $('#os24').replaceChildren(...D.uslugi.map(u=>{const b=el('button',{class:'rz','data-id':u.id,'aria-pressed':u.id===wybrana},el('span',{},u.nazwa),el('span',{class:'h','aria-hidden':'true'},...u.historia.map(h=>el('i',{class:h&&h!=='brak'?h:''}))),el('span',{},procent(u)));b.onclick=()=>wybierz(u.id,'#os24');return b}));
   szczegoly();
   $('#zdarz').replaceChildren(...(D.zdarzenia.length?D.zdarzenia.slice(0,6).map(z=>el('li',{},el('time',{},godz(z.t)),el('span',{},(znajdz(z.id)||{nazwa:z.id}).nazwa+': '+(OPIS[z.na]||z.na).toLowerCase()))):[el('li',{class:'szare'},'Brak zmian od startu monitora.')]));

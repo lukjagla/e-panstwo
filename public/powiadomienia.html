@@ -39,7 +39,7 @@ button.glowny{background:var(--ok);border-color:var(--ok);color:#04231d;font-wei
 <p>Powiadomienia są pomocą, nie gwarancją: mail może się spóźnić, a monitor nie widzi błędów po zalogowaniu.</p></section>
 </main><script>
 const $=s=>document.querySelector(s),token=(/^#t=([0-9a-f]{64})$/.exec(location.hash)||[])[1];
-const ZEST={zdrowie:['p1rec','gabinet','ikp','ewus','zus','wk','pz','mob'],biuro:['ksef','ksefapi','ksefap','podatki','zus','epuap','edor','wk','pz','mob']};
+const ZEST={zdrowie:['p1rec','gabinet','ikp','ewus','zus','wk','pz','mob'],biuro:['ksef','ksefapi','ksefap','podatki','zus','epuap','edor','wk','pz','mob','krs','ceidg','regon','bialalista','vies','nbp']};
 const info=(t,zle)=>{const i=$('#info');i.textContent=t;i.className=zle?'zle':'';i.hidden=!t;if(t)i.scrollIntoView({block:'nearest'})};
 const pola=()=>[...document.querySelectorAll('#lista input')],zaznacz=ids=>pola().forEach(p=>p.checked=!ids||ids.includes(p.value));
 const wybor=()=>({uslugi:pola().filter(p=>p.checked).map(p=>p.value),kontakt:$('#kontakt').checked});

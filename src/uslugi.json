@@ -109,6 +109,17 @@
           "czekaj": "Wybierz sposób, w jaki chcesz to zrobić"
         }
       ]
+    },
+    {
+      "nazwa": "Historia pojazdu",
+      "kroki": [
+        {
+          "usluga": "cepik",
+          "otworz": "https://historiapojazdu.gov.pl/",
+          "host": "moj.gov.pl",
+          "czekaj": "Numer rejestracyjny"
+        }
+      ]
     }
   ],
   "uslugi": [
@@ -192,7 +203,7 @@
       ],
       "rada": "Wystaw fakturę z programu księgowego przez API.",
       "x": 50,
-      "y": 10,
+      "y": 8,
       "laczy": [
         "ksefapi"
       ],
@@ -208,8 +219,8 @@
         "wk"
       ],
       "rada": "Zapisz godzinę i zrzut ekranu, jeśli goni Cię termin.",
-      "x": 58,
-      "y": 23,
+      "x": 57,
+      "y": 20,
       "tekst": "Skarbowy"
     },
     {
@@ -233,8 +244,8 @@
         "wk"
       ],
       "rada": "Pracuj w programie gabinetowym, jeśli P1 odpowiada.",
-      "x": 62,
-      "y": 37,
+      "x": 61.5,
+      "y": 32,
       "laczy": [
         "p1rec"
       ],
@@ -251,7 +262,7 @@
       ],
       "rada": "Kod recepty pacjent ma też w SMS-ie lub e-mailu, jeśli je włączył.",
       "x": 63.5,
-      "y": 51,
+      "y": 44,
       "laczy": [
         "p1rec"
       ],
@@ -279,8 +290,8 @@
         "wk"
       ],
       "rada": "Sprawdź, czy pismo można wysłać przez e-Doręczenia.",
-      "x": 58,
-      "y": 79,
+      "x": 61,
+      "y": 68,
       "tekst": "ePUAP"
     },
     {
@@ -293,8 +304,8 @@
         "wk"
       ],
       "rada": "Spróbuj wejść do skrzynki przez mObywatel.gov.pl.",
-      "x": 62,
-      "y": 65,
+      "x": 63,
+      "y": 56,
       "tekst": "e-Doręczenia"
     },
     {
@@ -310,6 +321,108 @@
       "x": 50,
       "y": 92,
       "tekst": "eZUS"
+    },
+    {
+      "id": "bdo",
+      "nazwa": "BDO",
+      "grupa": "Urząd i ZUS",
+      "typ": "http",
+      "url": "https://rejestr-bdo.mos.gov.pl/",
+      "zalezy_od": [
+        "wk"
+      ],
+      "rada": "Zapisz dane transportu odpadów i godzinę niedostępności. Kartę uzupełnij, gdy system wróci.",
+      "tekst": "BDO",
+      "x": 57,
+      "y": 80
+    },
+    {
+      "id": "krs",
+      "nazwa": "KRS",
+      "grupa": "Rejestry i dane",
+      "typ": "api",
+      "url": "https://api-krs.ms.gov.pl/api/krs/OdpisAktualny/0000028860?rejestr=P&format=json",
+      "zalezy_od": [],
+      "rada": "Dane spółki sprawdzisz tymczasowo w REGON albo na białej liście VAT.",
+      "pole": "odpis.naglowekA.numerKRS"
+    },
+    {
+      "id": "cepik",
+      "nazwa": "CEPiK",
+      "grupa": "Rejestry i dane",
+      "typ": "http",
+      "url": "https://historiapojazdu.gov.pl/",
+      "zalezy_od": [],
+      "rada": "Poproś sprzedającego o dowód rejestracyjny i kartę pojazdu, a historię sprawdź później."
+    },
+    {
+      "id": "ceidg",
+      "nazwa": "CEIDG",
+      "grupa": "Rejestry i dane",
+      "typ": "http",
+      "url": "https://aplikacja.ceidg.gov.pl/ceidg/ceidg.public.ui/search.aspx",
+      "zalezy_od": [],
+      "rada": "Dane przedsiębiorcy sprawdzisz tymczasowo w REGON.",
+      "tekst": "Przeglądanie wpisów"
+    },
+    {
+      "id": "regon",
+      "nazwa": "REGON",
+      "grupa": "Rejestry i dane",
+      "typ": "http",
+      "url": "https://wyszukiwarkaregon.stat.gov.pl/appBIR/index.aspx",
+      "zalezy_od": [],
+      "rada": "Dane firmy sprawdzisz tymczasowo w CEIDG albo KRS.",
+      "tekst": "Baza Internetowa Regon"
+    },
+    {
+      "id": "bialalista",
+      "nazwa": "Biała lista VAT",
+      "grupa": "Rejestry i dane",
+      "typ": "api",
+      "url": "https://wykazpodatnikowvat.mf.gov.pl/api2/status/nip/7740001454",
+      "zalezy_od": [],
+      "rada": "Zapisz godzinę próby. Przed większym przelewem poczekaj na sprawdzenie rachunku.",
+      "pole": "result.subject.statusCode"
+    },
+    {
+      "id": "vies",
+      "nazwa": "VIES",
+      "grupa": "Rejestry i dane",
+      "typ": "api",
+      "url": "https://ec.europa.eu/taxation_customs/vies/rest-api/check-status",
+      "zalezy_od": [],
+      "rada": "Zachowaj dowód próby sprawdzenia i ponów ją, gdy system wróci.",
+      "pole": "vow.available"
+    },
+    {
+      "id": "nbp",
+      "nazwa": "Kursy NBP",
+      "grupa": "Rejestry i dane",
+      "typ": "api",
+      "url": "https://api.nbp.pl/api/exchangerates/rates/a/eur/?format=json",
+      "zalezy_od": [],
+      "rada": "Kurs średni sprawdzisz w tabeli A na stronie nbp.pl.",
+      "pole": "rates"
+    },
+    {
+      "id": "puesc",
+      "nazwa": "PUESC",
+      "grupa": "Rejestry i dane",
+      "typ": "http",
+      "url": "https://puesc.gov.pl/",
+      "zalezy_od": [],
+      "rada": "Sprawdź komunikaty KAS o procedurze awaryjnej dla zgłoszeń celnych i SENT.",
+      "tekst": "PUESC"
+    },
+    {
+      "id": "ekw",
+      "nazwa": "Księgi wieczyste",
+      "grupa": "Rejestry i dane",
+      "typ": "http",
+      "url": "https://przegladarka-ekw.ms.gov.pl/eukw_prz/KsiegiWieczyste/wyszukiwanieKW",
+      "zalezy_od": [],
+      "rada": "Odpis dostaniesz też w sądzie, w wydziale ksiąg wieczystych."
     }
   ],
   "robot_wazny_s": 5400,

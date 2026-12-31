@@ -20,6 +20,8 @@ async function pobierz(url: string, metoda: string | null = 'GET') {
 
 /** Ostatnio widziane tytuły stron, do podejrzenia w meta 'tytuly'. */
 const TYTULY: Record<string, string> = {}
+/** Wartość spod ścieżki z kropkami, np. result.subject.statusCode. */
+const pole = (j: any, sciezka: string) => sciezka.split('.').reduce((x, k) => x?.[k], j)
 const gladko = (s: string) => s.replace(/\s+/g, ' ').toLowerCase()
 
 export function ocenStrone(u: Usluga, kod: number, tresc: string): [Stan, string] {
@@ -86,7 +88,7 @@ async function zmierzRaz(u: Usluga): Promise<Wynik> {
 				}
 				;[stan, opis] = mapa[s] ?? ['brak', `Latarnia nie podała stanu, HTTP ${kod}`]
 			} else if (u.typ === 'api' && kod === 200) {
-				;[stan, opis] = JSON.parse(tresc)?.[u.pole!] ? ['ok', 'API wydaje świeże dane'] : ['awaria', `API odpowiada, ale bez pola ${u.pole}`]
+				;[stan, opis] = pole(JSON.parse(tresc), u.pole!) ? ['ok', 'API wydaje świeże dane'] : ['awaria', `API odpowiada, ale bez pola ${u.pole}`]
 			} else [stan, opis] = ocenStrone(u, kod, tresc)
 		}
 	} catch (e) {
