@@ -4,7 +4,7 @@
   "timeout_s": 6,
   "wolno_ms": 3000,
   "proby_do_awarii": 2,
-  "proby_bez_odpowiedzi": 5,
+  "proby_bez_odpowiedzi": 3,
   "prog_zgloszen": 5,
   "kontrola_lacza": [
     "https://www.cloudflare.com/cdn-cgi/trace",
@@ -229,8 +229,7 @@
       ],
       "rada": "Sprawdź, czy pismo można wysłać przez e-Doręczenia.",
       "x": 58,
-      "y": 79,
-      "zawodne": true
+      "y": 79
     },
     {
       "id": "edor",

@@ -4,7 +4,7 @@ export type Stan = 'ok' | 'wolno' | 'awaria' | 'przerwa' | 'brak'
 export interface Usluga {
 	id: string; nazwa: string; grupa: string; typ: 'http' | 'api' | 'tls' | 'latarnia'; url: string
 	zalezy_od: string[]; rada: string; laczy?: string[]; x?: number; y?: number
-	tekst?: string; metoda?: string; zawodne?: boolean; pole?: string
+	tekst?: string; metoda?: string; pole?: string
 }
 export interface Krok { usluga: string; otworz?: string; kliknij?: string; host?: string; czekaj: string }
 export interface Cfg {

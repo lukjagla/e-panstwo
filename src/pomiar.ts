@@ -67,10 +67,9 @@ async function zmierzRaz(u: Usluga): Promise<Wynik> {
 		if (u.typ === 'tls') {
 			const droga = await dosiegnij(u.url)
 			cisza = !droga
-			// Ta droga bywa zawodna z sieci Cloudflare, więc jej brak nie dowodzi awarii.
 			;[stan, opis] = droga
 				? ['ok', `Serwer przyjmuje połączenia (${droga}). Bez certyfikatu nie widać, czy operacje przechodzą.`]
-				: ['brak', 'Monitor nie może się teraz połączyć z serwerem. To jeszcze nie dowodzi awarii.']
+				: ['awaria', 'Serwer nie przyjmuje połączeń']
 		} else {
 			const { kod, tresc } = await pobierz(u.url, u.metoda)
 			if (u.typ === 'latarnia') {
@@ -95,12 +94,13 @@ async function zmierzRaz(u: Usluga): Promise<Wynik> {
 const robotSwiezy = (w: Wiersz | undefined, t: number) => !!w?.r_stan && w.r_stan !== 'brak' && t - w.r_t! <= (w.r_stan !== 'ok' ? CFG.robot_awaria_wazna_s : CFG.robot_wazny_s)
 
 /** Łączy pomiar z robotem i poprzednim stanem. Awaria wymaga kilku prób z rzędu. */
-export function ustal(u: Usluga, [stan, ms, opis, cisza]: Wynik, w: Wiersz | undefined, t: number) {
+export function ustal(u: Usluga, [stan, ms, opis, cisza]: Wynik, w: Wiersz | undefined, t: number, zPolski = true) {
 	// bylo_ok to dwa bity: 1 – udał się kiedyś zwykły pomiar, 2 – udał się kiedyś robot.
 	const byloOk = (w?.bylo_ok ?? 0) | (stan === 'ok' || stan === 'wolno' ? 1 : 0) | (w?.r_stan === 'ok' ? 2 : 0)
-	if (stan === 'awaria' && u.typ !== 'latarnia' && (!(byloOk & 1) || (cisza && u.zawodne))) {
-		// Usługa stale albo często gubi zapytania z tej sieci. Zostaje robot, jeśli jego wpuszcza.
-		if (robotSwiezy(w, t) && byloOk & 2 && !(u.zawodne && w!.r_stan !== 'ok')) return { stan: w!.r_stan!, ms: null, opis: `${w!.r_opis}. Sprawdza to tylko robot, rzadziej niż co minutę.`, porazki: 0, byloOk }
+	if (stan === 'awaria' && u.typ !== 'latarnia' && (!(byloOk & 1) || (cisza && !zPolski))) {
+		// Bez Warszawy mierzymy z drugiego końca świata, skąd połączenia giną. Cisza niczego wtedy nie dowodzi.
+		// Zostaje robot, jeśli jego usługa wpuszcza.
+		if (robotSwiezy(w, t) && byloOk & 2 && !(cisza && !zPolski && w!.r_stan !== 'ok')) return { stan: w!.r_stan!, ms: null, opis: `${w!.r_opis}. Sprawdza to tylko robot, rzadziej niż co minutę.`, porazki: 0, byloOk }
 		return { stan: 'brak' as Stan, ms: null, opis: `Monitor nie może się połączyć ze swojej sieci. To nie dowodzi awarii. ${opis}`, porazki: 0, byloOk }
 	}
 	// Wynik robota "działa" nie zasłania świeższej awarii ze zwykłego pomiaru, bo robot chodzi rzadko.
@@ -152,7 +152,7 @@ async function zDwochMiejsc(env: Env) {
 		env.SELF.fetch(ADRES_POMIARU).then((r) => (r.ok ? r.json<Seria>() : null)).catch((e) => (console.error('Punkt w Polsce', (e as Error).message), null)),
 		wezel(),
 	])
-	if (!polska?.wezel) return tu ? { wezly: [tu], wyniki: await grupami(CFG.uslugi, 5, zmierz), proby: [] } : null
+	if (!polska?.wezel) return tu ? { zPolski: false, wezly: [tu], wyniki: await grupami(CFG.uslugi, 5, zmierz), proby: [] } : null
 	const wyniki = [...polska.wyniki], proby = wyniki.map((w, i) => [polska.wezel!, CFG.uslugi[i].id, !!w[3]] as const)
 	const zle = wyniki.flatMap((w, i) => (w[0] === 'awaria' || w[3] ? [i] : []))
 	if (tu) {
@@ -164,7 +164,7 @@ async function zDwochMiejsc(env: Env) {
 			if (d[0] === 'ok' || d[0] === 'wolno' || (wyniki[i][3] && !d[3])) wyniki[i] = d
 		})
 	}
-	return { wezly: tu ? [polska.wezel, tu] : [polska.wezel], wyniki, proby }
+	return { zPolski: true, wezly: tu ? [polska.wezel, tu] : [polska.wezel], wyniki, proby }
 }
 
 async function powiadom(env: Env, zmiany: { usluga: string; z: Stan; na: Stan; opis: string }[]) {
@@ -183,7 +183,7 @@ export async function runda(env: Env) {
 		await zapiszMigawke(env, t, false, [])
 		return
 	}
-	const { wyniki, wezly, proby } = pomiar
+	const { wyniki, wezly, proby, zPolski } = pomiar
 	const [stare, licznik, komunikaty] = await Promise.all([
 		env.DB.prepare('SELECT * FROM stan').all<Wiersz>(),
 		meta(env, 'proby'),
@@ -192,7 +192,7 @@ export async function runda(env: Env) {
 	const wg = new Map(stare.results.map((w) => [w.id, w]))
 	const zapisy: D1PreparedStatement[] = [], zmiany: Parameters<typeof powiadom>[1] = []
 	CFG.uslugi.forEach((u, i) => {
-		const w = wg.get(u.id), n = ustal(u, wyniki[i], w, t)
+		const w = wg.get(u.id), n = ustal(u, wyniki[i], w, t, zPolski)
 		const dobry = n.stan === 'ok' || n.stan === 'wolno'
 		zapisy.push(
 			env.DB.prepare(`INSERT INTO stan(id,stan,ms,opis,t,porazki,bylo_ok) VALUES(?,?,?,?,?,?,?)
