@@ -230,7 +230,7 @@
       "typ": "tls",
       "url": "https://sus.ezdrowie.gov.pl/services/ObslugaReceptyWS",
       "zalezy_od": [],
-      "rada": "Przejdź na procedurę placówki na czas niedostępności P1.",
+      "rada": "Lekarz może wystawić receptę papierową. W aptece zapytaj o procedurę na czas awarii P1.",
       "x": 87,
       "y": 40
     },
@@ -275,7 +275,7 @@
       "typ": "http",
       "url": "https://ewus.nfz.gov.pl/ws-broker-server-ewus/services/Auth?wsdl",
       "zalezy_od": [],
-      "rada": "Przyjmij oświadczenie pacjenta o ubezpieczeniu.",
+      "rada": "Poproś pacjenta o dokument ubezpieczenia albo pisemne oświadczenie.",
       "tekst": "wsdl:definitions",
       "x": 87,
       "y": 62
@@ -331,7 +331,7 @@
       "zalezy_od": [
         "wk"
       ],
-      "rada": "Zapisz dane transportu odpadów i godzinę niedostępności. Kartę uzupełnij, gdy system wróci.",
+      "rada": "Kartę przekazania odpadów sporządź na papierze. Do BDO wpiszesz ją do 30 dni po awarii.",
       "tekst": "BDO",
       "x": 57,
       "y": 80

@@ -1,7 +1,8 @@
 <!doctype html>
 <html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Czy działa KSeF, P1, mObywatel, login.gov.pl, ePUAP, ZUS, KRS, CEPiK i biała lista VAT? Niezależny monitoring na żywo.">
-<title>e-Państwo na żywo</title>
+<title>Czy działa KSeF, e-recepta, ZUS? Awarie e-usług na żywo</title>
+<link rel="canonical" href="https://status.setluk.pl/">
 <link rel="preload" href="/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="theme-color" content="#08111f">
 <style>
@@ -57,13 +58,14 @@ ul{list-style:none;margin:0;padding:0}li{padding:5px 0;display:flex;gap:10px}li 
 .rz{display:grid;grid-template-columns:196px 1fr 52px;gap:12px;align-items:center;background:none;border:0;padding:3px 6px;margin:0 -6px;border-radius:8px;text-align:left}
 .rz:hover,.rz[aria-pressed=true]{background:#1a2c48}.rz>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rz>span:last-child{text-align:right;color:var(--szary)}
 .h{display:flex;gap:2px;height:16px;align-items:center}.h i{flex:1;height:3px;border-radius:2px;background:#22344f}.h i[class]:not([class=""]){height:100%}.h .ok{background:#27b097}.h .wolno,.h .przerwa{background:var(--wolno)}.h .awaria{background:var(--zle)}
+#czy{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--szary)}#czy a{color:var(--szary)}#czy a:hover{color:#fff}
 footer{grid-column:1/-1;color:var(--szary);font-size:13px;max-width:110ch}
 @media(max-width:1500px){#glowa{max-width:27%}#napis{font-size:25px}}
 @media(max-width:1180px){#app{grid-template-columns:minmax(0,1fr)}aside{grid-row:auto;grid-column:1}.w{font-size:13px}#os24{grid-template-columns:1fr}}
 @media(max-width:1000px){#app{padding:12px 14px 20px}header{gap:10px}#licz{display:none}#zapisz span{display:none}
 #mapa{min-height:0;padding:4px 0 6px;display:grid;gap:8px;grid-template-columns:1fr 1fr;background:none;overflow:visible;border-radius:0}#mapa svg,#legenda{display:none}#glowa{position:static;max-width:none;grid-column:1/-1;margin:10px 0 4px}#napis{font-size:34px}
 .gr{display:block;grid-column:1/-1;font-size:14px;font-weight:500;color:var(--szary);margin:12px 0 0}.w,.w.wezel{position:static;transform:none;padding:11px 12px;border-radius:14px;white-space:normal;min-width:0;background:var(--panel);align-items:flex-start}.w::before,.w.wezel::before{width:9px;height:9px;margin-top:6px}.w b,.w.wezel b{font-size:14.5px;letter-spacing:0;overflow-wrap:anywhere}.w.wezel{grid-column:1/-1}
-.rz{grid-template-columns:104px 1fr 46px;gap:8px;padding:5px 6px}.h{gap:1px}#szcz{scroll-margin-top:12px}#prej{background:none;border:0;padding:0}#prej h2{font-size:14px;font-weight:500;color:var(--szary);margin:0 0 8px}#rejestry{grid-template-columns:1fr 1fr}#prej{order:1}aside{order:2}#app>.panel:not(#prej){order:3}footer{order:4}}
+.rz{grid-template-columns:104px 1fr 46px;gap:8px;padding:5px 6px}.h{gap:1px}#szcz{scroll-margin-top:12px}#prej{background:none;border:0;padding:0}#prej h2{font-size:14px;font-weight:500;color:var(--szary);margin:0 0 8px}#rejestry{grid-template-columns:1fr 1fr}#prej{order:1}aside{order:2}#app>.panel:not(#prej){order:3}#czy,footer{order:4}}
 </style></head><body><div id="app">
 <header><strong id="tytul"></strong><span id="licz" hidden></span><span id="uwaga" hidden></span><a id="zapisz" href="/powiadomienia" hidden>Powiadom mnie<span> o awarii</span></a></header>
 <main id="mapa"><svg aria-hidden="true"></svg><div id="glowa"><h1 id="napis" aria-live="polite">Wczytuję stan usług</h1><p id="podpis"></p></div><div id="wezly" style="display:contents"></div>
@@ -71,10 +73,12 @@ footer{grid-column:1/-1;color:var(--szary);font-size:13px;max-width:110ch}
 <aside><section class="panel" id="szcz"></section><section class="panel"><h2>Ostatnie zmiany</h2><ul id="zdarz"></ul></section><section class="panel"><h2>Komunikaty KSeF</h2><ul id="kom"></ul></section></aside>
 <section class="panel" id="prej"><h2>Rejestry i dane</h2><div id="rejestry"></div></section>
 <section class="panel"><h2>Ostatnie 24 godziny</h2><div id="os24"></div></section>
+<nav id="czy" aria-label="Czy działa"><b>Czy działa?</b><a href="/czy-dziala/ksef">KSeF</a><a href="/czy-dziala/e-recepta">e-recepta</a><a href="/czy-dziala/ewus">eWUŚ</a><a href="/czy-dziala/mobywatel">mObywatel</a><a href="/czy-dziala/profil-zaufany">Profil Zaufany</a><a href="/czy-dziala/login-gov-pl">login.gov.pl</a><a href="/czy-dziala/e-urzad-skarbowy">e-Urząd Skarbowy</a><a href="/czy-dziala/zus">eZUS (dawniej PUE ZUS)</a><a href="/czy-dziala/epuap">ePUAP</a><a href="/czy-dziala/e-doreczenia">e-Doręczenia</a><a href="/czy-dziala/ikp">Internetowe Konto Pacjenta</a><a href="/czy-dziala/gabinet-gov-pl">gabinet.gov.pl</a><a href="/czy-dziala/krs">KRS</a><a href="/czy-dziala/cepik">CEPiK</a><a href="/czy-dziala/ceidg">CEIDG</a><a href="/czy-dziala/regon">REGON</a><a href="/czy-dziala/biala-lista-vat">Biała lista VAT</a><a href="/czy-dziala/vies">VIES</a><a href="/czy-dziala/nbp">API kursów NBP</a><a href="/czy-dziala/puesc">PUESC</a><a href="/czy-dziala/bdo">BDO</a><a href="/czy-dziala/ksiegi-wieczyste">Księgi wieczyste</a></nav>
 <footer>„Działa” znaczy, że system wykonał sprawdzaną czynność, a „Serwer odpowiada”, że widzimy tylko serwer lub stronę. Nie logujemy się na konta, więc błędy po zalogowaniu widać tylko w zgłoszeniach. Mierzymy co minutę z Warszawy. To niezależny monitoring, nie strona rządowa.</footer>
 </div><script>
 const $=s=>document.querySelector(s),OPIS={ok:'Działa',wolno:'Reaguje z trudem',awaria:'Nie działa',przerwa:'Przerwa serwisowa',brak:'Brak danych',zagrozona:'Kłopot z logowaniem?',zglaszana:'Ludzie zgłaszają problem'},
 GLEB={serwer:'Sprawdzamy tylko, czy serwer odpowiada.',tresc:'Sprawdzamy, czy odpowiedź ma właściwą treść.',funkcja:'Sprawdzamy działanie systemu: świeże dane z API albo przejście logowania.',komunikat:'To oficjalny komunikat ministerstwa, nie nasz pomiar.'};
+const TYT=document.title,STR={"ksefapi": "ksef", "p1rec": "e-recepta", "ewus": "ewus", "mob": "mobywatel", "pz": "profil-zaufany", "wk": "login-gov-pl", "podatki": "e-urzad-skarbowy", "zus": "zus", "epuap": "epuap", "edor": "e-doreczenia", "ikp": "ikp", "gabinet": "gabinet-gov-pl", "krs": "krs", "cepik": "cepik", "ceidg": "ceidg", "regon": "regon", "bialalista": "biala-lista-vat", "vies": "vies", "nbp": "nbp", "puesc": "puesc", "bdo": "bdo", "ekw": "ksiegi-wieczyste", "ksef": "ksef", "ksefap": "ksef"};
 let D=null,wybrana=null,blad=false,klucz='';const wyslane=new Set();
 // Wszystko z serwera trafia na stronę jako tekst, nigdy jako HTML.
 function el(t,a={},...d){const e=document.createElement(t);for(const k in a)k==='class'?e.className=a[k]:e.setAttribute(k,a[k]);e.append(...d);return e}
@@ -96,7 +100,7 @@ function wykres(u){const od=poczatek(u),n=48-od,k=480/n,cz=u.czasy.slice(od),por
   s.append(sv('path',{d:pole,class:'pole'}),sv('path',{d}));return s}
 function rysuj(){
   const zle=D.uslugi.filter(u=>u.stan==='awaria'),zagr=D.uslugi.filter(u=>widok(u)==='zagrozona'),dobre=D.uslugi.filter(u=>u.stan==='ok'||u.stan==='wolno').length;
-  document.title=(zle.length?`(${zle.length}) `:'')+D.tytul;$('#tytul').textContent=D.tytul;
+  document.title=(zle.length?`(${zle.length}) `:'')+TYT;$('#tytul').textContent=D.tytul;
   $('#zapisz').hidden=!D.zapisy;$('#licz').hidden=!D.t;$('#licz').textContent=zle.length?`Awarie: ${zle.length}`:'Bez awarii';$('#licz').className=zle.length?'zle':'';
   tik();
   const uw=blad?'Brak nowych danych. Widzisz ostatni znany stan.':D.demo?'Dane przykładowe, ta awaria jest zmyślona':!D.lacze?'Monitor stracił własne łącze. Stan z ostatniego pomiaru.':D.t&&D.teraz-D.t>4*D.interwal_s?'Pomiary stanęły. Dane są nieaktualne.':'';
@@ -128,7 +132,7 @@ function szczegoly(){if(!znajdz(wybrana))return przeglad($('#szcz'));const u=zna
     ...(w==='zagrozona'?[el('p',{},'Usługa odpowiada, ale logowanie idzie przez '+lista(winni(u).map(p=>p.nazwa))+'.')]:[]),
     ...(dz.length?[el('p',{},'Logują przez nią: '+lista(dz.map(x=>x.nazwa))+'.')]:[]),
     el('p',{class:'szare'},(u.opis?u.opis.replace(/\.?$/,'. '):'')+(GLEB[u.glebokosc]||'')),
-    el('div',{},b,el('a',{href:u.url,rel:'noopener noreferrer',target:'_blank'},'Otwórz adres')))}
+    el('div',{},b,el('a',{href:u.url,rel:'noopener noreferrer',target:'_blank'},'Otwórz adres'),...(STR[u.id]?[' ',el('a',{href:'/czy-dziala/'+STR[u.id],style:'margin-left:10px'},'Co robić')]:[])))}
 function linie(){const m=$('#mapa').getBoundingClientRect(),svg=$('#mapa svg'),kr=[];
   for(const u of D.uslugi){for(const id of u.zalezy_od)if(znajdz(id))kr.push([znajdz(id),u,'log']);for(const id of u.laczy)if(znajdz(id))kr.push([u,znajdz(id),znajdz(id).zalezy_od.length||D.uslugi.some(x=>x.zalezy_od.includes(id))?'log':'ok'])}
   // Punkty płyną dalej przy odświeżeniu; rysujemy od nowa tylko po zmianie.

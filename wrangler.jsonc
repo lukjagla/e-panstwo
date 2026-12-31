@@ -7,7 +7,7 @@
 	// Strona leży w public/, Worker obsługuje /api/*.
 	"assets": {
 		"directory": "./public",
-		"run_worker_first": ["/api/*"]
+		"run_worker_first": ["/api/*", "/czy-dziala", "/czy-dziala/*", "/sitemap.xml"]
 	},
 	// Bez database_id: wrangler sam zakłada bazę przy pierwszym wdrożeniu. Tabele tworzy Worker.
 	"d1_databases": [{ "binding": "DB", "database_name": "e-panstwo" }],

@@ -3,6 +3,7 @@ import { meta, przygotujBaze, ustawMeta } from './baza'
 import { ADRES_POMIARU, runda, seria } from './pomiar'
 import { ocenRobota, przebieg } from './robot'
 import { zapisy } from './zapisy'
+import { strony } from './strony'
 
 const json = (tresc: string, status = 200, cache = 'no-store') =>
 	new Response(tresc, { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': cache, 'X-Content-Type-Options': 'nosniff' } })
@@ -66,6 +67,7 @@ export default {
 			const start = { tytul: CFG.tytul, demo: false, t: 0, lacze: true, interwal_s: CFG.interwal_s, komunikaty: null, zdarzenia: [], uslugi: CFG.uslugi.map((u) => ({ ...u, laczy: u.laczy ?? [], stan: 'brak', ms: null, opis: 'Jeszcze nie sprawdzono', historia: Array(48).fill(null), czasy: Array(48).fill(null), glebokosc: 'serwer', zgloszenia: 0, duzo_zgloszen: false, dostepnosc: null })) }
 			return json(`{"teraz":${Math.floor(Date.now() / 1000)},"zapisy":${env.ZAPISY === 'otwarte'},${(m ?? JSON.stringify(start)).slice(1)}`, 200, 'public, max-age=15')
 		}
+		if (pathname.startsWith('/czy-dziala') || pathname === '/sitemap.xml') return strony(req, env, pathname)
 		if (pathname === '/api/wypisz' || pathname === '/api/zapis' || pathname.startsWith('/api/zapis/')) return zapisy(req, env, pathname)
 		if (pathname === '/api/zglos' && req.method === 'POST') return zglos(req, env)
 		return json('{"blad":"Nie ma takiego adresu"}', 404)

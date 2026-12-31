@@ -20,6 +20,10 @@ Z GitHuba: Cloudflare → Workers → Create → Import a repository, polecenie 
 - Robot logowania: `ROBOT_CO_MIN` w `wrangler.jsonc`. Darmowy plan daje 10 minut przeglądarki dziennie.
 - Usługi, ścieżki robota i miejsca na mapie: `src/uslugi.json`.
 
+## Podstrony dla wyszukiwarek
+
+`src/strony.ts` tworzy `/czy-dziala/…`, spis `/czy-dziala` i `/sitemap.xml`. Porady prawne były sprawdzane 31.12.2026, przeglądaj je co jakiś czas. Lista linków w `public/index.html` (`#czy`) i mapa `STR` są wpisane na stałe: po dodaniu podstrony uzupełnij je.
+
 ## Zasady pomiaru
 
 - Dwa punkty: węzeł Cloudflare najbliżej Warszawy (`placement`) mierzy wszystko, a czego nie dosięgnie, sprawdza węzeł harmonogramu. Skuteczność obu jest w tabeli `meta`, klucz `proby`.
