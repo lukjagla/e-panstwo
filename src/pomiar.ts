@@ -169,6 +169,11 @@ export function ustal(u: Usluga, [stan, ms, opis, cisza]: Wynik, w: Wiersz | und
 		const ile = cisza ? CFG.proby_bez_odpowiedzi : CFG.proby_do_awarii
 		if (porazki < ile && w?.stan !== 'awaria') [stan, opis] = ['wolno', `Nieudana próba ${porazki} z ${ile}, sprawdzam dalej. ${opis}`]
 	}
+	// Jeden oddział z wielu potrafi zgubić pojedynczy pomiar, więc żółty dopiero po trzech z rzędu.
+	if (u.typ === 'wiele' && stan === 'wolno') {
+		porazki = (w?.porazki ?? 0) + 1
+		if (porazki < CFG.proby_bez_odpowiedzi && w?.stan !== 'wolno') [stan, opis] = ['ok', `${opis}. To próba ${porazki} z ${CFG.proby_bez_odpowiedzi}, sprawdzam dalej`]
+	}
 	// Czas strony stanu operatora nic nie mówi o szybkości samej usługi.
 	return { stan, ms: u.typ === 'operator' ? null : ms, opis, porazki, byloOk }
 }

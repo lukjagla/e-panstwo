@@ -28,7 +28,7 @@ Z GitHuba: Cloudflare → Workers → Create → Import a repository, polecenie 
 
 - `http`: strona z właściwym tekstem (`tekst`). `kody` to odpowiedzi zdrowego API dla kogoś bez klucza, np. 401.
 - `api`: odpowiedź JSON z polem `pole`. `tls`: serwer przyjmuje połączenia.
-- `wiele`: kilka serwerów tej samej usługi (`adresy`), np. oddziały NFZ. Awaria, gdy milczą wszystkie.
+- `wiele`: kilka serwerów tej samej usługi (`adresy`), np. oddziały NFZ. Awaria, gdy milczą wszystkie. Gdy milczy część, żółty stan po 3 pomiarach z rzędu.
 - `operator`: oficjalne strony stanu Statuspage (`zrodla`), np. BLIK u PayU i Autopay. Awaria, gdy zgłaszają ją wszyscy.
 - Nowy adres sprawdź najpierw z Warszawy: wpisz do tabeli `meta` klucz `proba` z listą `[{"id":"x","url":"https://…"}]`. Wynik po minucie jest pod kluczem `proba_wynik`.
 
