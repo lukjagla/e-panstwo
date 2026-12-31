@@ -54,6 +54,26 @@
           "czekaj": "Kod QR wygaśnie za"
         }
       ]
+    },
+    {
+      "nazwa": "Aplikacja Podatnika",
+      "kroki": [
+        {
+          "usluga": "ksefap",
+          "otworz": "https://ap.ksef.mf.gov.pl/",
+          "czekaj": "Zaloguj się do Aplikacji Podatnika KSeF"
+        }
+      ]
+    },
+    {
+      "nazwa": "ePUAP",
+      "kroki": [
+        {
+          "usluga": "epuap",
+          "otworz": "https://epuap.gov.pl/",
+          "czekaj": "Załatwiaj sprawy urzędowe przez internet"
+        }
+      ]
     }
   ],
   "uslugi": [

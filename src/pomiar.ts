@@ -28,12 +28,24 @@ export function ocenStrone(u: Usluga, kod: number, tresc: string): [Stan, string
 		: ['awaria', `Strona się otwiera, ale brakuje na niej tekstu: ${u.tekst}`]
 }
 
+/** P1 bez certyfikatu: każda odpowiedź serwera wystarczy. Zwraca drogę, którą się udało. */
+async function dosiegnij(url: string): Promise<string | null> {
+	try {
+		const r = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(6000), cf: { cacheTtl: 0 } })
+		await r.body?.cancel()
+		// 521, 522, 523 i 530 wystawia Cloudflare, gdy nie dotarł do serwera. Inne kody (też 525) znaczą, że dotarł.
+		if (![521, 522, 523, 530].includes(r.status)) return `HTTP ${r.status}`
+	} catch {}
+	for (let i = 0; i < 2; i++) try { await polacz(url); return 'TCP' } catch {}
+	return null
+}
+
 async function polacz(url: string) {
 	const a = new URL(url)
 	const s = connect({ hostname: a.hostname, port: Number(a.port) || 443 })
 	let zegar: ReturnType<typeof setTimeout> | undefined
 	try {
-		await Promise.race([s.opened, new Promise((_, nie) => { zegar = setTimeout(() => nie(new Error('przekroczony czas')), CFG.timeout_s * 1000) })])
+		await Promise.race([s.opened, new Promise((_, nie) => { zegar = setTimeout(() => nie(new Error('przekroczony czas')), 4000) })])
 	} finally {
 		clearTimeout(zegar ?? null)
 		s.closed.catch(() => {})
@@ -46,8 +58,11 @@ export async function zmierz(u: Usluga): Promise<Wynik> {
 	let stan: Stan, opis: string
 	try {
 		if (u.typ === 'tls') {
-			await polacz(u.url)
-			;[stan, opis] = ['ok', 'Serwer przyjmuje połączenia. Bez certyfikatu nie widać, czy operacje przechodzą.']
+			const droga = await dosiegnij(u.url)
+			// Ta droga bywa zawodna z sieci Cloudflare, więc jej brak nie dowodzi awarii.
+			;[stan, opis] = droga
+				? ['ok', `Serwer przyjmuje połączenia (${droga}). Bez certyfikatu nie widać, czy operacje przechodzą.`]
+				: ['brak', 'Monitor nie może się teraz połączyć z serwerem. To jeszcze nie dowodzi awarii.']
 		} else {
 			const { kod, tresc } = await pobierz(u.url, u.metoda)
 			if (u.typ === 'latarnia') {
@@ -72,17 +87,22 @@ const robotSwiezy = (w: Wiersz | undefined, t: number) => !!w?.r_stan && w.r_sta
 
 /** Łączy pomiar z robotem i poprzednim stanem. Awaria wymaga kilku prób z rzędu. */
 export function ustal(u: Usluga, [stan, ms, opis]: Wynik, w: Wiersz | undefined, t: number) {
+	// bylo_ok to dwa bity: 1 – udał się kiedyś zwykły pomiar, 2 – udał się kiedyś robot.
+	const byloOk = (w?.bylo_ok ?? 0) | (stan === 'ok' || stan === 'wolno' ? 1 : 0) | (w?.r_stan === 'ok' ? 2 : 0)
+	if (stan === 'awaria' && u.typ !== 'latarnia' && !(byloOk & 1)) {
+		// Usługa blokuje zwykłe zapytania z tej sieci. Zostaje robot, jeśli jego wpuszcza.
+		if (robotSwiezy(w, t) && byloOk & 2) return { stan: w!.r_stan!, ms: null, opis: `${w!.r_opis}. Sprawdza to tylko robot, rzadziej niż co minutę.`, porazki: 0, byloOk }
+		return { stan: 'brak' as Stan, ms: null, opis: `Z tej sieci jeszcze nigdy się nie udało, możliwa blokada. ${opis}`, porazki: 0, byloOk }
+	}
 	// Wynik robota "działa" nie zasłania świeższej awarii ze zwykłego pomiaru, bo robot chodzi rzadko.
 	if (robotSwiezy(w, t)) {
 		if (w!.r_stan === 'awaria') [stan, opis] = ['awaria', w!.r_opis!]
 		else if (stan === 'ok') opis = w!.r_opis!
 	}
 	let porazki = 0
-	const byloOk = w?.bylo_ok || stan === 'ok' || stan === 'wolno' ? 1 : 0
 	if (stan === 'awaria' && u.typ !== 'latarnia') {
 		porazki = (w?.porazki ?? 0) + 1
-		if (!byloOk) [stan, opis] = ['brak', `Z tej sieci jeszcze nigdy się nie udało, możliwa blokada. ${opis}`]
-		else if (porazki < CFG.proby_do_awarii && w?.stan !== 'awaria') [stan, opis] = ['wolno', `Jedna nieudana próba, sprawdzam ponownie. ${opis}`]
+		if (porazki < CFG.proby_do_awarii && w?.stan !== 'awaria') [stan, opis] = ['wolno', `Jedna nieudana próba, sprawdzam ponownie. ${opis}`]
 	}
 	return { stan, ms, opis, porazki, byloOk }
 }
@@ -132,7 +152,7 @@ export async function runda(env: Env) {
 				.bind(u.id, n.stan, n.ms, n.opis, t, n.porazki, n.byloOk),
 			env.DB.prepare(`INSERT INTO kubelek VALUES(?,?,?,?,?,?,?) ON CONFLICT(id,k) DO UPDATE SET n=n+excluded.n, dobre=dobre+excluded.dobre,
 				ms_suma=ms_suma+excluded.ms_suma, ms_n=ms_n+excluded.ms_n, waga=max(waga,excluded.waga)`)
-				.bind(u.id, Math.floor(t / POL_H), n.stan === 'brak' ? 0 : 1, dobry ? 1 : 0, dobry ? n.ms : 0, dobry ? 1 : 0, WAGA[n.stan]),
+				.bind(u.id, Math.floor(t / POL_H), n.stan === 'brak' ? 0 : 1, dobry ? 1 : 0, dobry ? n.ms ?? 0 : 0, dobry && n.ms !== null ? 1 : 0, WAGA[n.stan]),
 		)
 		if (w && w.t && w.stan !== n.stan) {
 			zapisy.push(env.DB.prepare('INSERT OR REPLACE INTO zdarzenie VALUES(?,?,?,?,?)').bind(t, u.id, w.stan, n.stan, n.opis))
