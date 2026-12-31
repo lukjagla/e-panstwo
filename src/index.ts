@@ -21,7 +21,7 @@ async function robot(env: Env) {
 	const t = Math.floor(Date.now() / 1000)
 	// Pierwsze utknięcie to 'wolno', dopiero drugie z rzędu to 'awaria'.
 	await env.DB.batch(Object.entries(w).map(([id, [s, opis]]) =>
-		env.DB.prepare('INSERT INTO stan(id,r_stan,r_opis,r_t) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET r_stan=CASE WHEN excluded.r_stan='wolno' AND r_stan IN ('wolno','awaria') THEN 'awaria' ELSE excluded.r_stan END, r_opis=excluded.r_opis, r_t=excluded.r_t').bind(id, s === 'awaria' ? 'wolno' : s, opis, t)))
+		env.DB.prepare(`INSERT INTO stan(id,r_stan,r_opis,r_t) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET r_stan=CASE WHEN excluded.r_stan='wolno' AND r_stan IN ('wolno','awaria') THEN 'awaria' ELSE excluded.r_stan END, r_opis=excluded.r_opis, r_t=excluded.r_t`).bind(id, s === 'awaria' ? 'wolno' : s, opis, t)))
 	console.log('Robot', JSON.stringify(w))
 }
 
