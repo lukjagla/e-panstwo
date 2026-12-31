@@ -91,6 +91,9 @@ const uklad = (env: Env, url: string, tytul: string, opis: string, tresc: string
 const grupa = (s: Strona) => CFG.uslugi.find((u) => u.id === s.ids[0])!.grupa
 export const GRUPY = [...new Set(CFG.uslugi.map((u) => u.grupa))].map((g) => [g, STRONY.filter((s) => grupa(s) === g)] as const).filter(([, l]) => l.length)
 
+/** Strony, na które trafia personel medyczny. */
+const PLACOWKI = ['e-recepta', 'ewus', 'szoi-nfz', 'e-zla', 'gabinet-gov-pl', 'e-rejestracja']
+
 function podstrona(env: Env, s: Strona, d: any, swieze: boolean) {
 	const u = Object.fromEntries((d.uslugi ?? []).map((x: any) => [x.id, x])), o = odpowiedz(s, u, swieze), dz = s.mn ? 'działają' : 'działa'
 	const czesci = s.ids.map((id) => u[id]).filter(Boolean)
@@ -103,6 +106,7 @@ function podstrona(env: Env, s: Strona, d: any, swieze: boolean) {
 <h2>Stan z ostatnich 24 godzin</h2><ul class="cz">${czesci.map((x) => `<li class="${e(x.stan)}"><b>${e(x.nazwa)}</b><span>${x.stan === 'ok' && (x.glebokosc === 'serwer' || x.glebokosc === 'tresc') ? 'serwer odpowiada' : OPIS[x.stan] ?? ''}${x.ms != null && x.stan !== 'awaria' ? `, ${x.ms} ms` : ''}</span>${x.typ === 'wiele' || x.typ === 'operator' ? `<small>${e(x.opis)}</small>` : ''}<div class="h" role="img" aria-label="Dostępność ${x.dostepnosc ?? 'nieznana'}%">${x.historia.map((h: string | null) => (h && h !== 'brak' ? `<i class="${e(h)}"></i>` : '<i></i>')).join('')}</div></li>`).join('')}</ul>
 ${zm.length ? `<h2>Ostatnie awarie</h2><ul>${zm.map((z: any) => `<li>${godz(z.t)}: ${e(u[z.id]?.nazwa)} ${z.na === 'awaria' ? 'przestaje działać' : 'wraca po awarii'}</li>`).join('')}</ul>` : ''}
 <h2>Co zrobić, gdy ${e(s.nazwa)} nie ${dz}</h2><ul>${s.gdy.map((x) => `<li>${e(x)}</li>`).join('')}</ul>
+${PLACOWKI.includes(s.slug) ? '<h2>Pracujesz w przychodni?</h2><p>Sprawdź objaw i zobacz, od czego zacząć. Możemy też stale pilnować Waszego internetu, serwera i kopii. <a href="/dla-przychodni">Opieka IT dla przychodni</a></p>' : ''}
 <h2>Awaria czy problem u Ciebie?</h2><p>Otwórz stronę w innej przeglądarce albo przez internet w telefonie. Jeśli tam działa, wyczyść dane strony w swojej przeglądarce i sprawdź sieć firmową. Jeśli nie działa nigdzie, a my pokazujemy, że wszystko jest w porządku, kliknij „U mnie nie działa”.</p>
 <h2>Co sprawdzamy</h2><p>${e(s.czym)}</p><p>Chcesz wiedzieć o awarii od razu? <a href="/powiadomienia">Włącz powiadomienia mailowe</a>, są bezpłatne.</p>
 <h2>Inne usługi</h2><ul class="inne">${STRONY.filter((x) => x !== s).map((x) => `<li><a href="/czy-dziala/${x.slug}">${e(duza(x.nazwa))}</a></li>`).join('')}</ul>
@@ -111,7 +115,7 @@ ${zm.length ? `<h2>Ostatnie awarie</h2><ul>${zm.map((z: any) => `<li>${godz(z.t)
 
 export async function strony(req: Request, env: Env, sciezka: string) {
 	const naglowki = (typ: string) => ({ 'Content-Type': `${typ}; charset=utf-8`, 'Cache-Control': 'public, max-age=30', 'X-Content-Type-Options': 'nosniff', ...(new URL(req.url).origin === env.APP_URL ? {} : { 'X-Robots-Tag': 'noindex' }) })
-	if (sciezka === '/sitemap.xml') return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['/', '/powiadomienia', '/czy-dziala', ...STRONY.map((s) => `/czy-dziala/${s.slug}`)].map((p) => `<url><loc>${env.APP_URL}${p}</loc></url>`).join('')}</urlset>`, { headers: naglowki('application/xml') })
+	if (sciezka === '/sitemap.xml') return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['/', '/powiadomienia', '/dla-przychodni', '/czy-dziala', ...STRONY.map((s) => `/czy-dziala/${s.slug}`)].map((p) => `<url><loc>${env.APP_URL}${p}</loc></url>`).join('')}</urlset>`, { headers: naglowki('application/xml') })
 	if (sciezka.length > 1 && sciezka.endsWith('/')) return Response.redirect(`${env.APP_URL}${sciezka.slice(0, -1)}`, 301)
 	await przygotujBaze(env)
 	const d = JSON.parse((await meta(env, 'migawka')) ?? '{}'), swieze = !!d.lacze && Date.now() / 1000 - d.t < 300

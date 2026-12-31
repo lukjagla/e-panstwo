@@ -40,6 +40,19 @@ async function zapisz(d: any, env: Env, t: number) {
 	return odp({ ok: true })
 }
 
+/** Zapytanie ze strony oferty idzie mailem do właściciela. Poza kolejką poczty nigdzie go nie zapisujemy. */
+async function kontakt(d: any, env: Env, t: number) {
+	if (d.www) return odp({ ok: true })
+	const pole = (x: unknown, ile: number) => String(x ?? '').replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ').trim().slice(0, ile)
+	const linia = (x: unknown, ile: number) => pole(x, ile).replace(/\n/g, ' ')
+	const imie = linia(d.imie, 100), firma = linia(d.firma, 150), jak = linia(d.kontakt, 150), tresc = pole(d.tresc, 2000)
+	if (!imie || !/@.+\.|(\d[\s()+-]*){9}/.test(jak)) return odp({ blad: 'Podaj imię oraz telefon albo e-mail.' }, 400)
+	const czeka = await env.DB.prepare("SELECT count(*) n FROM wysylka WHERE temat LIKE 'Zapytanie:%'").first<number>('n')
+	if ((czeka ?? 0) >= 20) return odp({ blad: 'Za dużo zapytań naraz. Napisz na lukasz@setluk.pl.' }, 429)
+	await doKolejki(env, '', `Zapytanie: ${firma || imie}`, `Imię i nazwisko: ${imie}\nPrzychodnia: ${firma || 'nie podano'}\nKontakt: ${jak}\n\n${tresc || 'Bez treści'}\n\nWysłano ze strony ${env.APP_URL}/dla-przychodni`, t).run()
+	return odp({ ok: true })
+}
+
 export async function zapisy(req: Request, env: Env, sciezka: string): Promise<Response> {
 	const url = new URL(req.url), t = Math.floor(Date.now() / 1000)
 	if (sciezka === '/api/wypisz') {	// adres z nagłówka List-Unsubscribe
@@ -53,10 +66,11 @@ export async function zapisy(req: Request, env: Env, sciezka: string): Promise<R
 	if (req.method !== 'POST') return odp({ blad: 'Zła metoda' }, 405)
 	if (!(await env.LIMIT_ZAPISOW.limit({ key: req.headers.get('CF-Connecting-IP') ?? '?' })).success) return odp({ blad: 'Za dużo prób. Odczekaj minutę.' }, 429)
 	let d: any
-	try { const s = await req.text(); d = s.length < 4000 ? JSON.parse(s) : null } catch {}
+	try { const s = await req.text(); d = s.length < 12000 ? JSON.parse(s) : null } catch {}
 	if (!d || typeof d !== 'object') return odp({ blad: 'Niepoprawne dane.' }, 400)
 	await przygotujBaze(env)
 	if (sciezka === '/api/zapis') return zapisz(d, env, t)
+	if (sciezka === '/api/kontakt') return kontakt(d, env, t)
 
 	const w = typeof d.t === 'string' && d.t.length === 64 ? await env.DB.prepare('SELECT * FROM subskrypcja WHERE token=?').bind(d.t).first<Sub>() : null
 	if (!w) return odp({ blad: 'Ten link już nie działa. Zapisz się jeszcze raz.' }, 404)

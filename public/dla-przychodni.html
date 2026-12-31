@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Opieka IT dla przychodni z monitoringiem P1, eWUŚ i NFZ</title>
+<meta name="description" content="Recepta nie przechodzi? Sprawdź, czy to P1, czy Wasza sieć. Stała opieka informatyczna dla przychodni i gabinetów: monitoring, kopie, wsparcie.">
+<link rel="canonical" href="https://status.setluk.pl/dla-przychodni">
+<meta property="og:title" content="Recepta nie przechodzi. To P1 czy Wasza sieć?"><meta property="og:description" content="Opieka IT dla przychodni z monitoringiem e-usług."><meta property="og:type" content="website"><meta property="og:locale" content="pl_PL"><meta name="theme-color" content="#08111f">
+<style>
+@font-face{font-family:Geist;src:url(/fonts/geist-latin-ext-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0100-02AF,U+1E00-1EFF}
+@font-face{font-family:Geist;src:url(/fonts/geist-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0-FF,U+131,U+152-153,U+2000-206F,U+20AC,U+2212}
+:root{--tlo:#08111f;--panel:#0f1b2e;--rant:#2b405f;--tekst:#e8eff9;--szary:#a3b4cc;--ok:#2fd6b5;--wolno:#f7b731;--zle:#ff8c95}
+*{box-sizing:border-box}body{margin:0;background:var(--tlo);color:var(--tekst);font:17px/1.6 Geist,"Segoe UI",system-ui,sans-serif}main{max-width:1060px;margin:0 auto;padding:22px 20px 60px}a{color:#8fd9ff}:focus-visible{outline:2px solid #fff;outline-offset:2px}[hidden]{display:none!important}
+.nav{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:56px}.nav a:first-child{color:var(--tekst);font-weight:650;text-decoration:none;font-size:18px}
+.cta,.glowny{background:var(--ok);border:1px solid var(--ok);color:#04231d;font:inherit;font-weight:600;text-decoration:none;border-radius:8px;padding:8px 16px;cursor:pointer;white-space:nowrap}.cta:hover,.glowny:hover{background:#5fe6cb}
+h1{font-size:clamp(36px,6.4vw,66px);line-height:1.04;letter-spacing:-.03em;font-weight:600;margin:0 0 20px;max-width:14ch;text-wrap:balance}.wstep{font-size:19px;max-width:56ch;color:#c9d5e6;margin:0 0 34px}
+h2{font-size:28px;line-height:1.2;letter-spacing:-.02em;font-weight:600;margin:72px 0 16px;text-wrap:balance}h3{font-size:18px;margin:0 0 4px}p{margin:0 0 12px;max-width:68ch}.szare{color:var(--szary);font-size:15px}
+#test{background:var(--panel);border:1px solid var(--rant);border-radius:18px;display:grid;grid-template-columns:300px minmax(0,1fr);min-height:400px}
+#objawy{padding:20px;border-right:1px solid var(--rant)}#objawy p{font-weight:600;margin:0 12px 10px}#objawy button{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-radius:8px;padding:9px 12px;cursor:pointer}#objawy button:hover{background:#17294a}#objawy button[aria-pressed=true]{background:#1f3a66;font-weight:600}
+#wynik{padding:26px 30px}#wynik h3{font-size:26px;line-height:1.2;letter-spacing:-.015em;color:var(--k);margin-bottom:12px}.ok{--k:var(--ok)}.wolno{--k:var(--wolno)}.awaria{--k:var(--zle)}.brak{--k:var(--szary)}
+#wynik dl{margin:0 0 16px}#wynik dl div{display:flex;justify-content:space-between;gap:16px;border-top:1px solid #1e2f49;padding:8px 0}#wynik dd{margin:0;color:var(--k)}ul{margin:0;padding-left:20px}li{margin-bottom:6px;max-width:66ch}
+.pary{display:grid;grid-template-columns:1fr 1fr;gap:26px 48px}.pary p{color:#c9d5e6;margin:0}
+form{display:grid;grid-template-columns:1fr 1fr;gap:16px 20px;max-width:760px}form>div{min-width:0}.cale{grid-column:1/-1}label{display:block;font-weight:600;margin-bottom:5px}input,textarea{width:100%;font:inherit;color:inherit;background:var(--panel);border:1px solid #4a658e;border-radius:8px;padding:10px 13px}textarea{min-height:110px;resize:vertical}.glowny{padding:11px 22px}.glowny:disabled{opacity:.6}.pulapka{position:absolute;left:-9999px}
+#info{padding:12px 15px;border-radius:8px;background:#12342f;border:1px solid #2a7567;margin-bottom:18px;max-width:760px}#info.zle{background:#34141d;border-color:#8d3a47}
+footer{margin-top:64px;border-top:1px solid #1e2f49;padding-top:20px}footer p{max-width:90ch}
+@media(max-width:760px){.nav{margin-bottom:36px}#test,.pary,form{grid-template-columns:minmax(0,1fr)}#objawy{border-right:0;border-bottom:1px solid var(--rant);padding:16px 12px}#wynik{padding:22px 20px}h2{margin-top:54px;font-size:25px}}
+</style></head><body><main>
+<nav class="nav"><a href="/">e-Państwo na żywo</a><a class="cta" href="#rozmowa">Porozmawiajmy</a></nav>
+<h1>Recepta nie przechodzi. To P1 czy Wasza sieć?</h1>
+<p class="wstep">Sprawdzamy P1, eWUŚ, NFZ i ZUS co minutę. Gdy opiekujemy się przychodnią, pilnujemy też jej internetu, serwera i kopii. Wtedy szybciej wiadomo, gdzie szukać i kto ma działać.</p>
+<section id="test" aria-label="Sprawdź objaw"><div id="objawy"><p>Co się dzieje?</p></div><div id="wynik" aria-live="polite"><h3>Sprawdzam stan usług</h3></div></section>
+<h2>Co przejmujemy</h2>
+<div class="pary">
+<div><h3>Monitoring w przychodni</h3><p>Internet, serwer, sieć i miejsce na dyskach. O wielu kłopotach wiemy, zanim zadzwoni rejestracja.</p></div>
+<div><h3>Kopie zapasowe</h3><p>Ustawiamy kopie danych i sprawdzamy, czy da się z nich odtworzyć system.</p></div>
+<div><h3>Pomoc dla personelu</h3><p>Komputery, drukarki, konta i dostępy. Jeden kontakt zamiast szukania, kto się na tym zna.</p></div>
+<div><h3>Rozmowy z dostawcami</h3><p>Gdy winny jest program gabinetowy albo łącze, zgłaszamy sprawę producentowi lub operatorowi i podajemy wyniki pomiarów.</p></div>
+</div>
+<h2>Jak zaczynamy</h2>
+<p>Najpierw rozmawiamy o tym, co Wam dziś przeszkadza. Potem oglądamy sprzęt, sieć i kopie. Dostajecie wycenę z zakresem prac i czasem reakcji. Dopiero wtedy decydujecie.</p>
+<p>Cena zależy od liczby stanowisk, serwerów i lokalizacji.</p>
+<h2>Czego nie obiecujemy</h2>
+<p>Nie naprawimy P1, eWUŚ ani ZUS i nie wykryjemy każdego ich błędu. Powiemy, czy szukać u Was, czy czekać, i co wolno zrobić w czasie awarii. Zasady opisujemy na stronach <a href="/czy-dziala/e-recepta">e-recepta</a>, <a href="/czy-dziala/ewus">eWUŚ</a> i <a href="/czy-dziala/e-zla" style="white-space:nowrap">e-ZLA</a>.</p>
+<h2 id="rozmowa">Porozmawiajmy o Waszej przychodni</h2>
+<p id="zach">Napisz, co najczęściej staje. Odpowiadamy w dni robocze od 9:00 do 17:00.</p>
+<div id="info" role="status" hidden></div>
+<form id="f" novalidate>
+<div><label for="imie">Imię i nazwisko</label><input id="imie" autocomplete="name" maxlength="100" required></div>
+<div><label for="firma">Przychodnia lub gabinet</label><input id="firma" autocomplete="organization" maxlength="150"></div>
+<div class="cale"><label for="kontakt">Telefon lub e-mail</label><input id="kontakt" maxlength="150" required></div>
+<div class="cale"><label for="tresc">Co najczęściej sprawia kłopot?</label><textarea id="tresc" maxlength="2000" aria-describedby="uw"></textarea><p class="szare" id="uw" style="margin:6px 0 0">Nie wpisuj danych pacjentów ani haseł.</p></div>
+<div class="pulapka" aria-hidden="true"><label>Strona<input id="www" tabindex="-1" autocomplete="off"></label></div>
+<div class="cale"><button class="glowny" id="wyslij">Wyślij zapytanie</button></div>
+</form>
+<footer class="szare"><p>Ofertę składa Shops and More Spółka z ograniczoną odpowiedzialnością, Trąbki 340, 32-020 Wieliczka, KRS 0000439404, NIP 6832080277, kapitał zakładowy 5000 zł.</p>
+<p>Spółka jest administratorem danych z formularza. Używa ich, żeby odpowiedzieć na zapytanie i przygotować ofertę (art. 6 ust. 1 lit. b i f RODO). Usuwa je, gdy rozmowa skończy się bez umowy. Podanie danych jest dobrowolne, ale bez kontaktu nie odpowiemy. Formularz i pocztę obsługuje Cloudflare, który może przetwarzać dane poza Europejskim Obszarem Gospodarczym na podstawie standardowych klauzul umownych.</p>
+<p>Możesz zażądać dostępu do danych, ich poprawienia, usunięcia, ograniczenia przetwarzania i przeniesienia, wnieść sprzeciw albo złożyć skargę do Prezesa Urzędu Ochrony Danych Osobowych. Napisz na <a href="mailto:lukasz@setluk.pl">lukasz@setluk.pl</a>.</p>
+<p>Monitor e-usług prowadzi SETLUK. To nie jest strona rządowa.</p></footer>
+</main><script>
+const $=s=>document.querySelector(s);
+const O=[['Recepta się nie zapisuje',['p1rec'],['certyfikat P1 placówki i jego ważność','połączenie z internetem i zapora','program gabinetowy i jego aktualizacja'],'e-recepta'],
+['eWUŚ nie odpowiada',['ewus'],['hasło operatora do eWUŚ, które mogło wygasnąć','połączenie z internetem i zapora','ustawienia eWUŚ w programie'],'ewus'],
+['Nie da się wystawić zwolnienia',['ezla','zus'],['certyfikat ZUS albo podpis lekarza','połączenie z internetem i zapora','moduł e-ZLA w programie'],'e-zla'],
+['Nie możemy się zalogować',['wk','pz','mob'],['przeglądarka i zapisane w niej dane strony','godzina ustawiona w komputerze','sieć: spróbujcie przez internet w telefonie'],'login-gov-pl'],
+['Raport do NFZ nie wychodzi',['nfz'],['hasło do portalu Waszego oddziału','ustawienia wysyłki w programie','połączenie z internetem i zapora'],'szoi-nfz']];
+const N={ok:'odpowiada',wolno:'wymaga uwagi',awaria:'nie działa',przerwa:'przerwa techniczna',brak:'brak danych'};let D=null,ktory=0;
+function el(t,a={},...d){const e=document.createElement(t);for(const k in a)e.setAttribute(k,a[k]);e.append(...d);return e}
+function pokaz(){document.querySelectorAll('#objawy button').forEach((b,i)=>b.setAttribute('aria-pressed',i===ktory));const w=$('#wynik');
+  if(D===false)return w.replaceChildren(el('h3',{},'Nie udało się pobrać stanu usług'),el('p',{},'Odśwież stronę za chwilę albo zajrzyj na ',el('a',{href:'/'},'mapę usług'),'.'));if(!D)return;
+  const [,ids,u,slug]=O[ktory],us=ids.map(i=>D.uslugi.find(x=>x.id===i)).filter(Boolean),stare=!D.t||!D.lacze||D.teraz-D.t>300,s=stare?'brak':['awaria','przerwa','wolno','brak'].find(x=>us.some(y=>y.stan===x))||'ok';
+  const k=s==='przerwa'?'wolno':s;w.className=k;
+  const t={ok:'Usługa odpowiada. Zacznijcie od siebie.',wolno:'Coś się dzieje po stronie usługi.',awaria:'To nie Wy. Awaria jest po stronie usługi.',brak:'Nie mamy teraz pewnego pomiaru.'}[k];
+  w.replaceChildren(el('h3',{},t),el('dl',{},...us.map(x=>el('div',{class:stare?'brak':x.stan==='przerwa'?'wolno':x.stan},el('dt',{},x.nazwa),el('dd',{},stare?N.brak:N[x.stan])))),
+    ...(k==='awaria'?[el('p',{},'Nie zmieniajcie ustawień i nie wysyłajcie wszystkiego od nowa. Zobaczcie, co wolno zrobić w czasie awarii.')]:[el('p',{},k==='ok'?'Sprawdźcie po kolei:':'U siebie możecie w tym czasie sprawdzić:'),el('ul',{},...u.map(x=>el('li',{},x)))]),
+    el('p',{class:'szare',style:'margin:16px 0 0'},(stare?'':`Pomiar z ${new Date(D.t*1000).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'})}. `)+'Błędów pojedynczych recept i kont nie widzimy. ',el('a',{href:'/czy-dziala/'+slug},'Co robić przy awarii')))}
+O.forEach(([n],i)=>{const b=el('button',{type:'button'},n);b.onclick=()=>{ktory=i;pokaz()};$('#objawy').append(b)});
+async function stan(){try{const r=await fetch('/api/stan');if(!r.ok)throw 0;D=await r.json()}catch{D=D||false}pokaz()}stan();setInterval(()=>document.hidden||stan(),60000);
+const info=(t,z)=>{const i=$('#info');i.textContent=t;i.className=z?'zle':'';i.hidden=!t};
+$('#f').onsubmit=async e=>{e.preventDefault();const b=$('#wyslij'),d={};for(const k of ['imie','firma','kontakt','tresc','www'])d[k]=$('#'+k).value.trim();
+  if(!d.imie){info('Wpisz imię i nazwisko.',1);return $('#imie').focus()}
+  if(!/@.+\.|(\d[\s()+-]*){9}/.test(d.kontakt)){info('Wpisz numer telefonu albo adres e-mail.',1);return $('#kontakt').focus()}
+  b.disabled=true;try{const r=await fetch('/api/kontakt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).catch(()=>{throw Error('')}),j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.blad||'');$('#f').hidden=true;$('#zach').hidden=true;info('Dziękujemy, mamy Twoje zapytanie. Odezwiemy się w dni robocze od 9:00 do 17:00.')}
+  catch(x){info(x.message||'Nie udało się wysłać. Spróbuj ponownie albo napisz na lukasz@setluk.pl.',1)}finally{b.disabled=false}};
+</script></body></html>

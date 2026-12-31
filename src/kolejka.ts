@@ -35,7 +35,7 @@ export async function oproznijKolejke(env: Env, t: number) {
 	let stop = false, blad = ''
 	for (let i = 0; i < results.length && !stop; i += 4) await Promise.all(results.slice(i, i + 4).map(async (r) => {
 		const o = osoby.get(r.sub)
-		if ((r.sub && !o) || t - r.t > 3 * 3600) return void gotowe.push(r.nr)	// wypisał się albo wiadomość jest już nieaktualna
+		if ((r.sub && !o) || (t - r.t > 3 * 3600 && !r.temat.startsWith('Zapytanie:'))) return void gotowe.push(r.nr)	// wypisał się albo wiadomość jest już nieaktualna
 		try {
 			await wyslijMail(env, { do: o?.mail ?? env.MAIL_TO, temat: r.temat, tresc: r.tresc, token: o?.token })
 			gotowe.push(r.nr)
