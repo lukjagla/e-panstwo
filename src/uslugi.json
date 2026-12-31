@@ -78,17 +78,6 @@
       ]
     },
     {
-      "nazwa": "e-Urząd Skarbowy",
-      "kroki": [
-        {
-          "usluga": "podatki",
-          "otworz": "https://urzadskarbowy.gov.pl/",
-          "host": "login.mf.gov.pl",
-          "czekaj": "Login.gov.pl"
-        }
-      ]
-    },
-    {
       "nazwa": "eZUS",
       "kroki": [
         {
